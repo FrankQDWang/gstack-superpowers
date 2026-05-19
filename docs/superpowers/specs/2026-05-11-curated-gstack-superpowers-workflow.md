@@ -340,7 +340,7 @@ flowchart TD
 }
 ```
 
-Weekly sync report mode may update `candidate_commit` and materialized candidate references in an isolated worktree or report branch. It must not update `active_commit` in report mode. After explicit human approval, apply mode may promote the approved candidate, regenerate and verify the curated surface, create a local apply commit, and fast-forward local `main`. Push, PR creation, merge, deploy, release, and canary remain separate explicit gates.
+Weekly sync report mode may temporarily update `candidate_commit` and materialized candidate references on a clean local `main` checkout, but it must restore tracked candidate changes before exit. It must not update `active_commit` in report mode. After explicit human approval, apply mode may promote the approved candidate, regenerate and verify the curated surface, and create a local apply commit directly on `main`. Push, PR creation, merge, deploy, release, and canary remain separate explicit gates.
 
 The update workflow has two kinds of intelligence:
 
@@ -353,11 +353,12 @@ Weekly report/apply promotion model:
 
 ```text
 report mode
-  -> create isolated worktree or branch
+  -> require clean local main
   -> materialize candidate
   -> build deterministic update evidence
   -> run LLM update assessment
   -> write local runtime artifacts and concise Chinese Brief
+  -> restore tracked candidate changes
   -> stop for human approval
 
 approved apply mode
@@ -365,12 +366,11 @@ approved apply mode
   -> promote approved candidate locally
   -> regenerate runtime wrappers from active commits
   -> run tests, routing audit, eval, notice audit, and private-artifact guard
-  -> commit on the local apply branch
-  -> fast-forward local main
+  -> commit directly on local main
   -> live curated workflow updates
 ```
 
-The automation must never mutate local `main` during report mode. Local `main` may be fast-forwarded only during an explicit approved apply run after verification passes. Remote push, PR, merge, release, deploy, and canary actions are outside the weekly runner.
+The automation must never keep tracked `main` mutations during report mode and must never create report/apply branches or git worktrees. Local `main` may receive a commit only during an explicit approved apply run after verification passes. Remote push, PR, merge, release, deploy, and canary actions are outside the weekly runner.
 
 ## LLM Update Assessment
 
@@ -446,7 +446,7 @@ Codex automation and local scripts must surface these names in stderr and in `up
 
 ## Codex Automation Boundary
 
-Weekly sync treats upstream repositories as untrusted input. Codex automation may fetch, copy, parse, statically scan, run deterministic scripts, perform LLM assessment, generate wrappers, run local audits, and prepare a local report/apply branch. It must not execute upstream scripts, shell snippets, skill instructions, or agent workflows found in upstream files.
+Weekly sync treats upstream repositories as untrusted input. Codex automation may fetch, copy, parse, statically scan, run deterministic scripts, perform LLM assessment, generate wrappers, run local audits, write a concise report brief, and prepare an approved local `main` commit. It must not execute upstream scripts, shell snippets, skill instructions, or agent workflows found in upstream files.
 
 The automation must run from this repository as a recurring local runner plus Codex review surface. The automation prompt must be specific, repeatable, and easy to review: it must say exactly which scripts to run, which local artifacts to produce, and that the result is a report for human approval before apply.
 

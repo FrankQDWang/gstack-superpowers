@@ -62,7 +62,7 @@ report mode
   -> build deterministic evidence
   -> run LLM assessment when available
   -> produce local runtime artifacts and concise human brief
-  -> may create a local review branch commit with candidate references and lockfile candidate state
+  -> restore tracked candidate changes before exit
   -> stop for discussion and approval
 
 approved apply mode
@@ -70,11 +70,10 @@ approved apply mode
   -> promote approved candidate locally
   -> regenerate wrappers and NOTICE
   -> run tests and audits
-  -> create a local apply commit
-  -> fast-forward local main only
+  -> create a local apply commit directly on main
 ```
 
-Report mode must not mutate `active_commit`, push, or track runtime artifacts. Apply mode requires explicit approval. Push, PR creation, remote merge, deploy, release, and canary remain separate explicit gates.
+The weekly runner is main-only: it must not create report branches, apply branches, or git worktrees. Report mode must not mutate `active_commit`, push, commit, or track runtime artifacts. Apply mode requires explicit approval. Push, PR creation, remote merge, deploy, release, and canary remain separate explicit gates.
 
 ### Runtime Artifacts Are Local State
 
@@ -162,7 +161,7 @@ Keep raw model output and normalized artifacts separate:
 Documentation must match the runner:
 
 - Report mode is review-only.
-- Approved apply mode may fast-forward local `main`.
+- Approved apply mode may commit directly on local `main`.
 - The runner must not push, open PRs, merge remote branches, release, deploy, or canary.
 - Public README and automation docs must describe the same boundary.
 

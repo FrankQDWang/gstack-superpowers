@@ -482,13 +482,15 @@ Observed results:
 - `diff:report` passed with `stale_assessment: false`.
 - The only tracked artifact under `plugins/frank-gstack-superpowers/artifacts` is `.gitkeep`.
 
-Weekly report-mode runner evidence:
+Weekly report-mode runner evidence from the original repair pass:
 
 ```text
 Branch: codex/test-weekly-report-20260519120525
 Commit: 47ac7bb chore: prepare weekly upstream sync report
 Status: needs-user
 ```
+
+This temporary test branch was later removed when the weekly runner was simplified to a main-only policy. Current runner policy forbids report/apply branches and git worktrees.
 
 Deliberately not executed in this repair slice:
 

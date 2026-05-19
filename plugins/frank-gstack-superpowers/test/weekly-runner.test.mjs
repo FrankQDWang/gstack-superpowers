@@ -18,8 +18,11 @@ test("weekly upstream sync runner defaults to report mode and requires explicit 
   assert.match(source, /MODE="\$\{WEEKLY_SYNC_MODE:-report\}"/);
   assert.match(source, /--apply\)/);
   assert.match(source, /--report\)/);
-  assert.match(source, /weekly-curated-workflow-upstream-sync-report-\$RUN_TS/);
-  assert.match(source, /weekly-curated-workflow-upstream-sync-apply-\$RUN_TS/);
+  assert.match(source, /Branch policy: `main-only`/);
+  assert.match(source, /ensure_source_repo_ready/);
+  assert.doesNotMatch(source, /BRANCH="\$\{BRANCH:-/);
+  assert.doesNotMatch(source, /worktree add/);
+  assert.doesNotMatch(source, /git switch -c/);
 
   const reportGate = source.indexOf('if [ "$MODE" = "report" ]; then');
   const promote = source.indexOf("npm run sync:upstreams -- --promote-candidate");
@@ -31,10 +34,11 @@ test("weekly upstream sync runner defaults to report mode and requires explicit 
 test("weekly upstream sync apply updates local main and does not push or open PRs", async () => {
   const source = await readRunner();
 
-  assert.match(source, /ensure_source_repo_ready_for_local_apply/);
-  assert.match(source, /merge --ff-only "\$BRANCH"/);
-  assert.match(source, /Weekly upstream sync was applied locally/);
-  assert.match(source, /push、PR、merge、release 需要单独明确批准/);
+  assert.match(source, /ensure_source_repo_ready/);
+  assert.match(source, /git commit -m "\$COMMIT_TITLE"/);
+  assert.match(source, /Weekly upstream sync was committed directly on local main/);
+  assert.match(source, /push、PR、release、deploy 需要单独明确批准/);
+  assert.doesNotMatch(source, /merge --ff-only "\$BRANCH"/);
   assert.doesNotMatch(source, /git push/);
   assert.doesNotMatch(source, /gh -R/);
   assert.doesNotMatch(source, /pr create/);
@@ -72,10 +76,11 @@ test("weekly upstream sync runner uses governance verification gates before repo
 
   const reportMode = source.indexOf('if [ "$MODE" = "report" ]; then');
   const reportGuard = source.indexOf("npm run verify:no-private-artifacts", reportMode);
-  const reportCommit = source.indexOf("git commit -m \"chore: prepare weekly upstream sync report\"", reportMode);
+  const reportFinish = source.indexOf("Review report is ready in the automation summary", reportMode);
   assert.ok(reportMode > -1);
   assert.ok(reportGuard > reportMode);
-  assert.ok(reportCommit > reportGuard);
+  assert.ok(reportFinish > reportGuard);
+  assert.doesNotMatch(source, /chore: prepare weekly upstream sync report/);
 
   const promote = source.indexOf("npm run sync:upstreams -- --promote-candidate");
   const generateNotice = source.indexOf("npm run generate:notice", promote);
@@ -106,12 +111,22 @@ test("weekly upstream sync runner writes a concise Chinese brief instead of a re
   assert.doesNotMatch(source, /## 原始 Diff Report/);
 });
 
-test("weekly upstream sync runner prunes old local report state", async () => {
+test("weekly upstream sync runner cleans old local report state without branch cleanup", async () => {
   const source = await readRunner();
 
   assert.match(source, /cleanup_old_runner_state/);
   assert.match(source, /LOG_RETENTION_DAYS="\$\{LOG_RETENTION_DAYS:-30\}"/);
-  assert.match(source, /REPORT_BRANCH_KEEP="\$\{REPORT_BRANCH_KEEP:-8\}"/);
-  assert.match(source, /branch -D "\$stale_branch"/);
-  assert.match(source, /worktree prune/);
+  assert.doesNotMatch(source, /REPORT_BRANCH_KEEP/);
+  assert.doesNotMatch(source, /branch -D/);
+  assert.doesNotMatch(source, /worktree prune/);
+});
+
+test("weekly upstream sync report mode restores temporary candidate changes", async () => {
+  const source = await readRunner();
+
+  assert.match(source, /restore_report_tracked_changes/);
+  assert.match(source, /git restore --staged --worktree --/);
+  assert.match(source, /plugins\/frank-gstack-superpowers\/upstreams\.lock\.json/);
+  assert.match(source, /git clean -fd -- plugins\/frank-gstack-superpowers\/references\/upstreams/);
+  assert.match(source, /no main changes were kept/);
 });

@@ -8,7 +8,6 @@ SOURCE_REPO="${SOURCE_REPO:-${SCRIPT_DIR:h}}"
 AUTOMATION_DIR="${AUTOMATION_DIR:-$HOME/.codex/automations/$AUTOMATION_ID}"
 MEMORY_FILE="$AUTOMATION_DIR/memory.md"
 LOG_DIR="$AUTOMATION_DIR/logs"
-WORKTREE_DIR="${WORKTREE_DIR:-$HOME/.codex/worktrees/$AUTOMATION_ID/gstack-superpowers}"
 BASE_BRANCH="${BASE_BRANCH:-main}"
 RUN_TS="$(date '+%Y-%m-%d-%H%M%S')"
 MODE="${WEEKLY_SYNC_MODE:-report}"
@@ -32,18 +31,10 @@ if [ "$MODE" != "report" ] && [ "$MODE" != "apply" ]; then
   printf 'WEEKLY_SYNC_MODE must be report or apply; got %s\n' "$MODE" >&2
   exit 64
 fi
-if [ -z "${BRANCH:-}" ]; then
-  if [ "$MODE" = "report" ]; then
-    BRANCH="automation/weekly-curated-workflow-upstream-sync-report-$RUN_TS"
-  else
-    BRANCH="automation/weekly-curated-workflow-upstream-sync-apply-$RUN_TS"
-  fi
-fi
+
 COMMIT_TITLE="chore: sync curated workflow upstreams"
 LOCK_DIR="$AUTOMATION_DIR/run.lock"
 LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
-REPORT_BRANCH_KEEP="${REPORT_BRANCH_KEEP:-8}"
-REPORT_BRANCH_PREFIX="automation/weekly-curated-workflow-upstream-sync-report-"
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.npm-global/bin:$HOME/.bun/bin:$PATH"
 export GIT_TERMINAL_PROMPT=0
@@ -67,28 +58,38 @@ append_memory() {
 cleanup_old_runner_state() {
   find "$LOG_DIR" -type f -name '*.log' -mtime +"$LOG_RETENTION_DAYS" -delete 2>/dev/null || true
   rm -f "$AUTOMATION_DIR/last-review-report.md"
-  git -C "$SOURCE_REPO" worktree prune >> "$LOG_FILE" 2>&1 || true
-  git -C "$SOURCE_REPO" for-each-ref \
-    --format='%(refname:short) %(committerdate:unix)' \
-    "refs/heads/$REPORT_BRANCH_PREFIX*" 2>/dev/null |
-    sort -k2nr |
-    awk -v keep="$REPORT_BRANCH_KEEP" 'NR > keep {print $1}' |
-    while IFS= read -r stale_branch; do
-      if [ -n "$stale_branch" ] && [ "$stale_branch" != "$BRANCH" ]; then
-        git -C "$SOURCE_REPO" branch -D "$stale_branch" >> "$LOG_FILE" 2>&1 || true
-      fi
-    done
+}
+
+run() {
+  log "+ (cd $SOURCE_REPO && $*)"
+  (cd "$SOURCE_REPO" && "$@") >> "$LOG_FILE" 2>&1
+}
+
+restore_report_tracked_changes() {
+  if [ "$MODE" != "report" ]; then
+    return
+  fi
+  if [ ! -d "$SOURCE_REPO/.git" ]; then
+    return
+  fi
+
+  run git restore --staged --worktree -- \
+    plugins/frank-gstack-superpowers/upstreams.lock.json \
+    plugins/frank-gstack-superpowers/references/upstreams \
+    2>/dev/null || true
+  run git clean -fd -- plugins/frank-gstack-superpowers/references/upstreams 2>/dev/null || true
 }
 
 finish() {
   local run_status="$1"
   local message="$2"
+  restore_report_tracked_changes
   {
     printf -- '- Runner status: `%s`.\n' "$run_status"
     printf -- '- Message: %s\n' "$message"
     printf -- '- Source repo: `%s`.\n' "$SOURCE_REPO"
-    printf -- '- Worktree: `%s`.\n' "$WORKTREE_DIR"
-    printf -- '- Branch: `%s`.\n' "$BRANCH"
+    printf -- '- Branch policy: `main-only`; no report/apply branches or worktrees are created.\n'
+    printf -- '- Branch: `%s`.\n' "$BASE_BRANCH"
     printf -- '- Mode: `%s`.\n' "$MODE"
     if [ -n "$REVIEW_SUMMARY" ]; then
       printf -- '- Brief: %s\n' "$REVIEW_SUMMARY"
@@ -102,17 +103,30 @@ finish() {
 }
 
 ensure_dependencies() {
-  if [ ! -d "$WORKTREE_DIR/node_modules/ajv" ]; then
-    run_in_worktree npm install || {
-      finish failed "Could not install npm dependencies in sync worktree."
+  if [ ! -d "$SOURCE_REPO/node_modules/ajv" ]; then
+    run npm install || {
+      finish failed "Could not install npm dependencies in source repo."
       exit 1
     }
   fi
 }
 
+ensure_source_repo_ready() {
+  local current_branch
+  current_branch="$(git -C "$SOURCE_REPO" branch --show-current)"
+  if [ "$current_branch" != "$BASE_BRANCH" ]; then
+    finish blocked "Weekly sync is main-only; source repo must be on $BASE_BRANCH, currently on $current_branch."
+    exit 2
+  fi
+  if [ -n "$(git -C "$SOURCE_REPO" status --porcelain --untracked-files=all)" ]; then
+    finish blocked "Weekly sync requires a clean $BASE_BRANCH checkout before it can run."
+    exit 2
+  fi
+}
+
 build_review_summary() {
-  local evidence_json="$WORKTREE_DIR/plugins/frank-gstack-superpowers/artifacts/update-evidence.json"
-  local assessment_json="$WORKTREE_DIR/plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json"
+  local evidence_json="$SOURCE_REPO/plugins/frank-gstack-superpowers/artifacts/update-evidence.json"
+  local assessment_json="$SOURCE_REPO/plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json"
 
   node --input-type=module - "$evidence_json" "$assessment_json" "$MODE" <<'NODE'
 import { existsSync, readFileSync } from "node:fs";
@@ -135,14 +149,6 @@ const changedByUpstream = changedFiles.reduce((groups, change) => {
   return groups;
 }, {});
 const shortName = (change) => String(change.source_path ?? change.skill_id ?? "unknown").replace(/^skills\//, "").replace(/\/SKILL\.md$/, "");
-const renderCommitLine = ([name, data]) =>
-  `- ${name}: 当前 ${data.active_commit ?? "null"}；候选 ${data.candidate_commit ?? "null"}`;
-const renderChangedSummary = ([name, changes]) => {
-  if (changes.length === 0) return `- ${name}: 没有变化。`;
-  const names = changes.map(shortName).slice(0, 8).join("、");
-  const rest = changes.length > 8 ? ` 等 ${changes.length} 个文件` : "";
-  return `- ${name}: ${changes.length} 个跟踪文件变化：${names}${rest}。`;
-};
 const adapterRequired = changedFiles.filter((change) => change.adapter_required === true);
 const normalWrapperChanges = changedFiles.filter((change) => change.adapter_required !== true);
 const gstack = commits.gstack ?? {};
@@ -151,43 +157,20 @@ const gstackChanged = changedByUpstream.gstack?.length ?? 0;
 const superpowersChanged = changedByUpstream.superpowers?.length ?? 0;
 const readOnly = adapterRequired.map(shortName).join("、") || "无";
 const action = canApply
-  ? (mode === "apply" ? "已执行本地 apply" : "建议批准后执行 apply")
+  ? (mode === "apply" ? "已在本地 main 执行 apply" : "建议批准后在 main 上执行 apply")
   : "建议暂缓 apply";
 const wrapperAdvice = normalWrapperChanges.length > 0
   ? "wrapper 不新增，只刷新现有引用和校验值，并保持阶段边界"
   : "wrapper 暂不需要变化";
 console.log(
-  `${action}：gstack 候选从 ${gstack.active_commit ?? "null"} 到 ${gstack.candidate_commit ?? "null"}，有 ${gstackChanged} 个跟踪文件变化；superpowers 候选 ${superpowers.candidate_commit ?? "null"}，变化 ${superpowersChanged} 个。建议 ${wrapperAdvice}；${readOnly} 继续只读，不暴露成可调用 wrapper。评估为 ${status}/${recommendation}，policy violations ${policyViolations.length}，风险线索 ${riskMarkers.length}。${mode === "apply" ? "本次只更新本地 main；push、PR、merge、release 需要单独明确批准。" : "如同意，请回复批准后再运行本地 apply。"}`,
+  `${action}：gstack 候选从 ${gstack.active_commit ?? "null"} 到 ${gstack.candidate_commit ?? "null"}，有 ${gstackChanged} 个跟踪文件变化；superpowers 候选 ${superpowers.candidate_commit ?? "null"}，变化 ${superpowersChanged} 个。建议 ${wrapperAdvice}；${readOnly} 继续只读，不暴露成可调用 wrapper。评估为 ${status}/${recommendation}，policy violations ${policyViolations.length}，风险线索 ${riskMarkers.length}。${mode === "apply" ? "本次只更新本地 main；push、PR、release、deploy 需要单独明确批准。" : "本次不建分支、不建 worktree、不提交；如同意，请回复批准后再运行本地 apply。"}`,
 );
 NODE
 }
 
 stage_plugin_changes() {
-  run_in_worktree git add plugins/frank-gstack-superpowers ':!plugins/frank-gstack-superpowers/artifacts/**' || true
-  run_in_worktree git add plugins/frank-gstack-superpowers/artifacts/.gitkeep || true
-}
-
-ensure_source_repo_ready_for_local_apply() {
-  local current_branch
-  current_branch="$(git -C "$SOURCE_REPO" branch --show-current)"
-  if [ "$current_branch" != "$BASE_BRANCH" ]; then
-    finish blocked "Source repo must be on $BASE_BRANCH before local apply; currently on $current_branch."
-    exit 2
-  fi
-  if [ -n "$(git -C "$SOURCE_REPO" status --porcelain)" ]; then
-    finish blocked "Source repo has uncommitted changes; local apply requires a clean $BASE_BRANCH checkout."
-    exit 2
-  fi
-}
-
-run() {
-  log "+ $*"
-  "$@" >> "$LOG_FILE" 2>&1
-}
-
-run_in_worktree() {
-  log "+ (cd $WORKTREE_DIR && $*)"
-  (cd "$WORKTREE_DIR" && "$@") >> "$LOG_FILE" 2>&1
+  run git add plugins/frank-gstack-superpowers ':!plugins/frank-gstack-superpowers/artifacts/**' || true
+  run git add plugins/frank-gstack-superpowers/artifacts/.gitkeep || true
 }
 
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
@@ -208,79 +191,43 @@ if [ ! -d "$SOURCE_REPO/.git" ]; then
   exit 1
 fi
 
-log "Starting weekly curated workflow upstream sync runner."
+log "Starting main-only weekly curated workflow upstream sync runner."
 log "Source repo: $SOURCE_REPO"
-log "Worktree: $WORKTREE_DIR"
+log "Branch: $BASE_BRANCH"
 log "Mode: $MODE"
 
-if ! git -C "$WORKTREE_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  mkdir -p "$(dirname "$WORKTREE_DIR")"
-  if git -C "$SOURCE_REPO" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-    if ! run git -C "$SOURCE_REPO" worktree add "$WORKTREE_DIR" "$BRANCH"; then
-      finish failed "Could not add existing sync worktree branch."
-      exit 1
-    fi
-  else
-    if ! run git -C "$SOURCE_REPO" worktree add -b "$BRANCH" "$WORKTREE_DIR" "$BASE_BRANCH"; then
-      finish failed "Could not create sync worktree branch."
-      exit 1
-    fi
-  fi
-fi
-
-if [ -n "$(git -C "$WORKTREE_DIR" status --porcelain)" ]; then
-  finish blocked "Sync worktree has uncommitted changes; review or clean it before rerunning."
-  exit 2
-fi
-
-if git -C "$SOURCE_REPO" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-  run_in_worktree git switch "$BRANCH" || {
-    finish failed "Could not switch sync worktree to $BRANCH."
-    exit 1
-  }
-else
-  run_in_worktree git switch -c "$BRANCH" "$BASE_BRANCH" || {
-    finish failed "Could not create and switch sync worktree branch $BRANCH."
-    exit 1
-  }
-fi
-
-run_in_worktree git merge --ff-only "$BASE_BRANCH" || {
-  finish blocked "Sync branch is not fast-forwardable from $BASE_BRANCH."
-  exit 2
-}
-
+ensure_source_repo_ready
 ensure_dependencies
 
-run_in_worktree npm run sync:upstreams -- --candidate || {
+run npm run sync:upstreams -- --candidate || {
   finish blocked "Candidate upstream sync failed; promotion was not attempted."
   exit 2
 }
 
-run_in_worktree npm run evidence:update || {
+run npm run evidence:update || {
   finish blocked "Deterministic update evidence failed; promotion was not attempted."
   exit 2
 }
 
-run_in_worktree npm run llm:assess-updates || {
+run npm run llm:assess-updates || {
   finish blocked "LLM update assessment failed or was unavailable; promotion was not attempted."
   exit 2
 }
 
-ASSESSMENT_JSON="$WORKTREE_DIR/plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json"
+ASSESSMENT_JSON="$SOURCE_REPO/plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json"
 ALLOW_PROMOTION="$(node -e 'const fs=require("fs"); const p=process.argv[1]; const a=JSON.parse(fs.readFileSync(p,"utf8")); process.stdout.write(a.llm_used===true && a.status==="ready" && ["promote","promote-with-changes"].includes(a.recommendation) ? "yes" : "no");' "$ASSESSMENT_JSON")"
 
 if [ "$ALLOW_PROMOTION" != "yes" ]; then
-  run_in_worktree npm run diff:report || true
+  run npm run diff:report || true
   REVIEW_SUMMARY="$(build_review_summary)" || {
     finish failed "Could not build review summary."
     exit 1
   }
-  finish blocked "LLM assessment did not allow promotion; candidate artifacts were left for review."
+  finish blocked "LLM assessment did not allow promotion; no main changes were kept."
   exit 2
 fi
 
-run_in_worktree npm run diff:report || {
+run npm run diff:report || {
   finish failed "Diff report generation failed."
   exit 1
 }
@@ -290,38 +237,31 @@ REVIEW_SUMMARY="$(build_review_summary)" || {
 }
 
 if [ "$MODE" = "report" ]; then
-  run_in_worktree npm run verify:no-private-artifacts || {
-    finish failed "Private artifact guard failed before report commit."
+  run npm run verify:no-private-artifacts || {
+    finish failed "Private artifact guard failed before report summary."
     exit 1
   }
-  stage_plugin_changes
-  if ! git -C "$WORKTREE_DIR" diff --cached --quiet; then
-    run_in_worktree git commit -m "chore: prepare weekly upstream sync report" || {
-      finish failed "Could not commit local weekly sync report changes."
-      exit 1
-    }
-  fi
-  finish needs-user "Review report is ready; approval is required before local apply."
+  finish needs-user "Review report is ready in the automation summary; approval is required before local apply."
   exit 0
 fi
 
-run_in_worktree npm run sync:upstreams -- --promote-candidate || {
+run npm run sync:upstreams -- --promote-candidate || {
   finish blocked "Candidate promotion was blocked after LLM assessment."
   exit 2
 }
-run_in_worktree npm run generate || {
+run npm run generate || {
   finish failed "Wrapper regeneration failed."
   exit 1
 }
-run_in_worktree npm run generate:notice || {
+run npm run generate:notice || {
   finish failed "NOTICE generation failed after promotion."
   exit 1
 }
-run_in_worktree npm run verify:governance || {
+run npm run verify:governance || {
   finish failed "Governance verification failed after promotion."
   exit 1
 }
-run_in_worktree npm run diff:report || {
+run npm run diff:report || {
   finish failed "Diff report generation failed."
   exit 1
 }
@@ -332,35 +272,14 @@ REVIEW_SUMMARY="$(build_review_summary)" || {
 
 stage_plugin_changes
 
-if git -C "$WORKTREE_DIR" diff --cached --quiet; then
+if git -C "$SOURCE_REPO" diff --cached --quiet; then
   finish success "No upstream sync changes to apply locally."
   exit 0
 fi
 
-run_in_worktree git commit -m "$COMMIT_TITLE" || {
-  finish failed "Could not commit weekly sync changes."
+run git commit -m "$COMMIT_TITLE" || {
+  finish failed "Could not commit weekly sync changes on local main."
   exit 1
 }
 
-ensure_source_repo_ready_for_local_apply
-run git -C "$SOURCE_REPO" merge --ff-only "$BRANCH" || {
-  finish failed "Could not fast-forward local $BASE_BRANCH to the applied upstream sync commit."
-  exit 1
-}
-
-{
-  printf -- '- Runner status: `success`.\n'
-  printf -- '- Message: Weekly upstream sync was applied locally.\n'
-  printf -- '- Source repo: `%s`.\n' "$SOURCE_REPO"
-  printf -- '- Worktree: `%s`.\n' "$WORKTREE_DIR"
-  printf -- '- Branch: `%s`.\n' "$BRANCH"
-  printf -- '- Mode: `%s`.\n' "$MODE"
-  if [ -n "$REVIEW_SUMMARY" ]; then
-    printf -- '- Brief: %s\n' "$REVIEW_SUMMARY"
-  fi
-  printf -- '- Log: `%s`.\n' "$LOG_FILE"
-} > "$SUMMARY_FILE"
-append_memory
-cleanup_old_runner_state
-log "Weekly sync applied locally to $BASE_BRANCH."
-rmdir "$LOCK_DIR" 2>/dev/null || true
+finish success "Weekly upstream sync was committed directly on local main."

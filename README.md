@@ -181,6 +181,13 @@ The weekly automation should:
 4. write a concise Chinese `Brief` into `~/.codex/automations/weekly-curated-workflow-upstream-sync/last-run-summary.md`,
 5. stop for human approval.
 
+The runner is `main`-only. It does not create report branches, apply branches,
+or git worktrees. Report mode temporarily materializes candidate state in a
+clean local `main` checkout, writes the automation brief, then restores tracked
+candidate changes before it exits. Apply mode requires explicit approval and
+commits directly on local `main` only after promotion, regeneration, and
+`verify:governance` pass.
+
 Raw runtime artifacts under `plugins/frank-gstack-superpowers/artifacts/` stay
 ignored and local. They are review inputs, not repository truth; durable
 provenance comes from `upstreams.lock.json`, generated wrappers, NOTICE, tests,
@@ -192,15 +199,14 @@ should answer, in plain terms: what changed in `gstack` and `superpowers`, how
 the curated `fw-*` wrappers should change, and what decision is needed from the
 user.
 
-The runner also prunes old local automation state: logs older than 30 days,
-stale generated report files from older versions, and old local report branches
-beyond the most recent 8.
+The runner also prunes old local automation state: logs older than 30 days and
+stale generated report files from older versions.
 
 After approval, run `scripts/weekly-upstream-sync-runner.sh --apply`. Apply mode
 re-runs the evidence path, promotes only when the LLM assessment allows it,
 regenerates wrappers and NOTICE, runs `verify:governance`, writes the diff
-report, then fast-forwards local `main` so the curated workflow is immediately
-usable from the local source repo and global symlinked install.
+report, then commits directly on local `main` so the curated workflow is
+immediately usable from the local source repo and global symlinked install.
 
 Push, PR creation, merge, deploy, release, and canary are separate explicit
 gates. The weekly runner must not perform them as part of report or apply. When
