@@ -377,7 +377,7 @@ wrappers:
       - gstack/investigate/SKILL.md
     suppress: []
   fw-review:
-    description: Use when implementation is complete and review must combine Superpowers with raw gstack review.
+    description: Use when implementation is complete and review must combine Superpowers with the curated gstack review gate.
     owner: codex-orchestrator
     primary: mixed
     methods:
