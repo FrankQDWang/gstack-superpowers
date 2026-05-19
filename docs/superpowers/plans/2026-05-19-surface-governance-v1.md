@@ -1,6 +1,6 @@
 # Surface Governance V1 Implementation Plan
 
-> **For agentic workers:** REQUIRED WRAPPER: Use `fw-build` as the implementation wrapper. Follow the Superpowers execution discipline only through the pinned reference chain exposed by `fw-build`. Do not invoke raw `superpowers:*` skills directly. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED WRAPPER: Use `fw-build` as the implementation wrapper. Follow the Superpowers execution discipline only through the pinned reference chain exposed by `fw-build`. Do not invoke raw `superpowers:*` skills directly. Steps use checkbox syntax for tracking.
 
 **Goal:** Repair the curated wrapper workflow governance so only the `fw-*` surface is routed, runtime state stays local, upstream updates remain report-first, and provenance/eval gates are auditable.
 
@@ -43,7 +43,7 @@
 - Modify: `docs/superpowers/plans/2026-05-19-surface-governance-v1.md`
 - Modify: `plugins/frank-gstack-superpowers/test/manifest-reference.test.mjs`
 
-- [ ] **Step 1: Remove raw skill invocation from this plan**
+- [x] **Step 1: Remove raw skill invocation from this plan**
 
 Use this header contract:
 
@@ -51,7 +51,7 @@ Use this header contract:
 > **For agentic workers:** REQUIRED WRAPPER: Use `fw-build` as the implementation wrapper. Follow the Superpowers execution discipline only through the pinned reference chain exposed by `fw-build`. Do not invoke raw `superpowers:*` skills directly.
 ```
 
-- [ ] **Step 2: Add a doc guard**
+- [x] **Step 2: Add a doc guard**
 
 Add a regression test that fails if this May 19 plan instructs direct invocation of `superpowers:*` as a required sub-skill.
 
@@ -65,7 +65,7 @@ Add a regression test that fails if this May 19 plan instructs direct invocation
 - Modify: `docs/superpowers/specs/2026-05-11-curated-gstack-superpowers-workflow.md`
 - Modify: `docs/superpowers/plans/2026-05-11-curated-gstack-superpowers-workflow.md`
 
-- [ ] **Step 1: Create the May 19 spec and plan**
+- [x] **Step 1: Create the May 19 spec and plan**
 
 Write the new pair with these exact execution-source rules:
 
@@ -73,7 +73,7 @@ Write the new pair with these exact execution-source rules:
 This spec is the current execution source for the May 19 governance repair. The older `2026-05-11-curated-gstack-superpowers-workflow` spec remains the product baseline for the curated wrapper workflow.
 ```
 
-- [ ] **Step 2: Add a pointer to the old spec**
+- [x] **Step 2: Add a pointer to the old spec**
 
 Insert this block below the old spec status:
 
@@ -85,7 +85,7 @@ The current execution source for artifact hygiene, NOTICE provenance, owner/meth
 This document remains the long-lived product baseline for the curated wrapper workflow.
 ```
 
-- [ ] **Step 3: Add a pointer to the old plan**
+- [x] **Step 3: Add a pointer to the old plan**
 
 Insert this block below the old plan front matter:
 
@@ -105,7 +105,7 @@ This May 11 plan is historical/bootstrap context. For the current governance rep
 - Modify: `package.json`
 - Untrack: `plugins/frank-gstack-superpowers/artifacts/*`
 
-- [ ] **Step 1: Remove force-add behavior**
+- [x] **Step 1: Remove force-add behavior**
 
 Change `stage_plugin_changes()` so it stages the plugin tree while explicitly excluding runtime artifacts:
 
@@ -116,7 +116,7 @@ git add plugins/frank-gstack-superpowers/artifacts/.gitkeep || true
 
 The function must not run `git add -f plugins/frank-gstack-superpowers/artifacts`.
 
-- [ ] **Step 2: Untrack committed runtime artifacts**
+- [x] **Step 2: Untrack committed runtime artifacts**
 
 Run:
 
@@ -129,7 +129,7 @@ git rm --cached --ignore-unmatch plugins/frank-gstack-superpowers/artifacts/work
 git rm --cached --ignore-unmatch upstream-diff-report.md
 ```
 
-- [ ] **Step 3: Add private artifact guard**
+- [x] **Step 3: Add private artifact guard**
 
 Create `verify-no-private-artifacts.mjs` to scan `git ls-files -z` tracked files and fail on:
 
@@ -152,7 +152,7 @@ The guard must also fail when `git ls-files plugins/frank-gstack-superpowers/art
 plugins/frank-gstack-superpowers/artifacts/.gitkeep
 ```
 
-- [ ] **Step 4: Wire the guard into scripts**
+- [x] **Step 4: Wire the guard into scripts**
 
 Add this script:
 
@@ -170,11 +170,11 @@ Add this script:
 - Modify: `package.json`
 - Modify: `NOTICE`
 
-- [ ] **Step 1: Add NOTICE script**
+- [x] **Step 1: Add NOTICE script**
 
 Create a script that reads `plugins/frank-gstack-superpowers/upstreams.lock.json`, replaces active pinned commit lines in `NOTICE`, and exits non-zero in audit mode when the file differs.
 
-- [ ] **Step 2: Add script aliases**
+- [x] **Step 2: Add script aliases**
 
 Add:
 
@@ -183,7 +183,7 @@ Add:
 "audit:notice": "node plugins/frank-gstack-superpowers/scripts/notice.mjs"
 ```
 
-- [ ] **Step 3: Regenerate NOTICE**
+- [x] **Step 3: Regenerate NOTICE**
 
 Run:
 
@@ -202,7 +202,7 @@ npm run audit:notice
 - Modify: `plugins/frank-gstack-superpowers/scripts/generate-plugin.mjs`
 - Modify: `plugins/frank-gstack-superpowers/scripts/build-update-evidence.mjs`
 
-- [ ] **Step 1: Update each wrapper manifest entry**
+- [x] **Step 1: Update each wrapper manifest entry**
 
 Use this exact mapping:
 
@@ -217,7 +217,7 @@ fw-review: { owner: codex-orchestrator, primary: mixed, methods: [superpowers, g
 fw-ship-lite: { owner: codex-orchestrator, primary: mixed, methods: [superpowers, gstack] }
 ```
 
-- [ ] **Step 2: Enforce owner and methods in schema**
+- [x] **Step 2: Enforce owner and methods in schema**
 
 Require `owner` and `methods`; constrain owner to:
 
@@ -225,7 +225,7 @@ Require `owner` and `methods`; constrain owner to:
 { "const": "codex-orchestrator" }
 ```
 
-- [ ] **Step 3: Render generated skills with owner/method fields**
+- [x] **Step 3: Render generated skills with owner/method fields**
 
 Generated stage contracts must include:
 
@@ -245,7 +245,7 @@ Also update `STAGE_CONTRACTS` owner fields to `codex-orchestrator`, render `wrap
 - Modify: `plugins/frank-gstack-superpowers/scripts/eval-routing.mjs`
 - Modify: `plugins/frank-gstack-superpowers/evals/routing-cases.yaml`
 
-- [ ] **Step 1: Add pressure routing before generic scoring**
+- [x] **Step 1: Add pressure routing before generic scoring**
 
 Route raw skill-name pressure and Chinese release/review/debug wording before metadata scoring:
 
@@ -275,7 +275,7 @@ superpowers:requesting-code-review / receiving-code-review -> fw-review
 superpowers:finishing-a-development-branch -> fw-ship-lite
 ```
 
-- [ ] **Step 2: Add routing cases**
+- [x] **Step 2: Add routing cases**
 
 Add cases for Chinese intake, Chinese final review, Chinese release readiness without deploy, Chinese root-cause debugging, ambiguous plan/start, plan-only review before code, final review with implementation/diff present, and raw skill-name pressure.
 
@@ -290,7 +290,7 @@ Add cases for Chinese intake, Chinese final review, Chinese release readiness wi
 - Modify: `plugins/frank-gstack-superpowers/test/assessment-evidence.test.mjs`
 - Modify: `plugins/frank-gstack-superpowers/test/audit-eval-diff-report.test.mjs`
 
-- [ ] **Step 1: Inventory active and candidate upstream trees**
+- [x] **Step 1: Inventory active and candidate upstream trees**
 
 Inventory must be collected from upstream git tree listings during `sync:upstreams -- --candidate`, not only from already materialized allowlisted references. For each upstream, run:
 
@@ -326,7 +326,7 @@ The snapshot should include:
 
 Risk scans must skip binary files and text files larger than 256KB.
 
-- [ ] **Step 2: Report skill path adds/deletes**
+- [x] **Step 2: Report skill path adds/deletes**
 
 Add an `upstream_inventory` object to evidence with:
 
@@ -339,7 +339,7 @@ Add an `upstream_inventory` object to evidence with:
 }
 ```
 
-- [ ] **Step 3: Render the inventory in diff reports**
+- [x] **Step 3: Render the inventory in diff reports**
 
 Add a fixed `## Upstream Inventory` section to `upstream-diff-report.md`.
 
@@ -351,7 +351,7 @@ Add a fixed `## Upstream Inventory` section to `upstream-diff-report.md`.
 - Modify: `plugins/frank-gstack-superpowers/scripts/llm-assess-updates.mjs`
 - Modify: `plugins/frank-gstack-superpowers/test/assessment-evidence.test.mjs`
 
-- [ ] **Step 1: Rename the model schema**
+- [x] **Step 1: Rename the model schema**
 
 Rename the strict model-output schema to:
 
@@ -359,7 +359,7 @@ Rename the strict model-output schema to:
 export const RAW_LLM_ASSESSMENT_SCHEMA = { /* existing raw model fields */ };
 ```
 
-- [ ] **Step 2: Add normalized artifact schema**
+- [x] **Step 2: Add normalized artifact schema**
 
 Create:
 
@@ -384,7 +384,7 @@ export const NORMALIZED_ASSESSMENT_SCHEMA = {
 };
 ```
 
-- [ ] **Step 3: Validate fallback artifacts**
+- [x] **Step 3: Validate fallback artifacts**
 
 Fallback findings must include:
 
@@ -408,7 +408,7 @@ Fallback findings must include:
 - Modify: `README.md`
 - Modify: `plugins/frank-gstack-superpowers/automation/weekly-upstream-sync.md`
 
-- [ ] **Step 1: Regenerate wrappers**
+- [x] **Step 1: Regenerate wrappers**
 
 Run:
 
@@ -417,7 +417,7 @@ npm run generate
 npm run generate:notice
 ```
 
-- [ ] **Step 2: Run full verification**
+- [x] **Step 2: Run full verification**
 
 Run:
 
@@ -451,3 +451,49 @@ npm run generate:notice
 npm run verify:governance
 npm run diff:report
 ```
+
+---
+
+## Execution Record
+
+Status: implemented and verified on 2026-05-19.
+
+Implementation commit:
+
+```text
+f10fccf Harden wrapper governance gates
+```
+
+Verification evidence:
+
+```bash
+npm run verify:governance
+npm run evidence:update
+npm run diff:report
+git ls-files plugins/frank-gstack-superpowers/artifacts
+```
+
+Observed results:
+
+- Governance verification passed with 36/36 tests.
+- Routing audit and routing eval passed.
+- NOTICE audit passed.
+- Private artifact guard passed.
+- `diff:report` passed with `stale_assessment: false`.
+- The only tracked artifact under `plugins/frank-gstack-superpowers/artifacts` is `.gitkeep`.
+
+Weekly report-mode runner evidence:
+
+```text
+Branch: codex/test-weekly-report-20260519120525
+Commit: 47ac7bb chore: prepare weekly upstream sync report
+Status: needs-user
+```
+
+Deliberately not executed in this repair slice:
+
+- No remote push.
+- No pull request creation.
+- No release publication.
+- No deploy, canary, or production monitoring action.
+- No upstream apply/promotion without explicit approval.
