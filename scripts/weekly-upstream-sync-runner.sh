@@ -2,7 +2,9 @@
 set -uo pipefail
 
 AUTOMATION_ID="weekly-curated-workflow-upstream-sync"
-SOURCE_REPO="${SOURCE_REPO:-/Users/frankqdwang/Agents/gstack-superpowers}"
+SCRIPT_PATH="${0:A}"
+SCRIPT_DIR="${SCRIPT_PATH:h}"
+SOURCE_REPO="${SOURCE_REPO:-${SCRIPT_DIR:h}}"
 AUTOMATION_DIR="${AUTOMATION_DIR:-$HOME/.codex/automations/$AUTOMATION_ID}"
 MEMORY_FILE="$AUTOMATION_DIR/memory.md"
 LOG_DIR="$AUTOMATION_DIR/logs"
@@ -50,13 +52,6 @@ mkdir -p "$AUTOMATION_DIR" "$LOG_DIR"
 LOG_FILE="$LOG_DIR/$RUN_TS.log"
 SUMMARY_FILE="$AUTOMATION_DIR/last-run-summary.md"
 REVIEW_SUMMARY=""
-ARTIFACTS=(
-  plugins/frank-gstack-superpowers/artifacts/update-evidence.json
-  plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json
-  plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.md
-  plugins/frank-gstack-superpowers/artifacts/workflow-run.json
-  plugins/frank-gstack-superpowers/artifacts/upstream-diff-report.md
-)
 
 log() {
   printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*" | tee -a "$LOG_FILE"
@@ -168,12 +163,8 @@ NODE
 }
 
 stage_plugin_changes() {
-  run_in_worktree git add plugins/frank-gstack-superpowers || true
-  for artifact in "${ARTIFACTS[@]}"; do
-    if [ -f "$WORKTREE_DIR/$artifact" ]; then
-      run_in_worktree git add -f "$artifact"
-    fi
-  done
+  run_in_worktree git add plugins/frank-gstack-superpowers ':!plugins/frank-gstack-superpowers/artifacts/**' || true
+  run_in_worktree git add plugins/frank-gstack-superpowers/artifacts/.gitkeep || true
 }
 
 ensure_source_repo_ready_for_local_apply() {
@@ -299,6 +290,10 @@ REVIEW_SUMMARY="$(build_review_summary)" || {
 }
 
 if [ "$MODE" = "report" ]; then
+  run_in_worktree npm run verify:no-private-artifacts || {
+    finish failed "Private artifact guard failed before report commit."
+    exit 1
+  }
   stage_plugin_changes
   if ! git -C "$WORKTREE_DIR" diff --cached --quiet; then
     run_in_worktree git commit -m "chore: prepare weekly upstream sync report" || {
@@ -318,16 +313,12 @@ run_in_worktree npm run generate || {
   finish failed "Wrapper regeneration failed."
   exit 1
 }
-run_in_worktree npm test || {
-  finish failed "Test suite failed after promotion."
+run_in_worktree npm run generate:notice || {
+  finish failed "NOTICE generation failed after promotion."
   exit 1
 }
-run_in_worktree npm run audit:routing || {
-  finish failed "Routing audit failed after promotion."
-  exit 1
-}
-run_in_worktree npm run eval:routing || {
-  finish failed "Routing eval failed after promotion."
+run_in_worktree npm run verify:governance || {
+  finish failed "Governance verification failed after promotion."
   exit 1
 }
 run_in_worktree npm run diff:report || {

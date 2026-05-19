@@ -23,7 +23,20 @@ import {
 const MAX_PROMPT_BYTES = 750_000;
 const MAX_CODEX_OUTPUT_BYTES = 2_000_000;
 
-export const ASSESSMENT_SCHEMA = {
+const FINDING_SCHEMA = {
+  type: "object",
+  required: ["severity", "title", "detail", "upstream", "source_path"],
+  properties: {
+    severity: { type: "string" },
+    title: { type: "string" },
+    detail: { type: "string" },
+    upstream: { type: ["string", "null"] },
+    source_path: { type: ["string", "null"] },
+  },
+  additionalProperties: false,
+};
+
+export const RAW_LLM_ASSESSMENT_SCHEMA = {
   type: "object",
   required: [
     "status",
@@ -49,18 +62,7 @@ export const ASSESSMENT_SCHEMA = {
     },
     findings: {
       type: "array",
-      items: {
-        type: "object",
-        required: ["severity", "title", "detail", "upstream", "source_path"],
-        properties: {
-          severity: { type: "string" },
-          title: { type: "string" },
-          detail: { type: "string" },
-          upstream: { type: ["string", "null"] },
-          source_path: { type: ["string", "null"] },
-        },
-        additionalProperties: false,
-      },
+      items: FINDING_SCHEMA,
     },
     adapter_updates: {
       type: "array",
@@ -77,6 +79,47 @@ export const ASSESSMENT_SCHEMA = {
     policy_risks: {
       type: "array",
       items: { type: "string" },
+    },
+  },
+  additionalProperties: false,
+};
+
+export const ASSESSMENT_SCHEMA = RAW_LLM_ASSESSMENT_SCHEMA;
+
+export const NORMALIZED_ASSESSMENT_SCHEMA = {
+  type: "object",
+  required: [
+    "status",
+    "recommendation",
+    "summary",
+    "findings",
+    "adapter_updates",
+    "manifest_updates",
+    "routing_risks",
+    "policy_risks",
+    "llm_used",
+    "assessed_at",
+    "evidence_generated_at",
+    "evidence_hash",
+    "candidate_commits",
+  ],
+  properties: {
+    ...RAW_LLM_ASSESSMENT_SCHEMA.properties,
+    llm_used: { type: "boolean" },
+    assessed_at: { type: "string" },
+    evidence_generated_at: { type: ["string", "null"] },
+    evidence_hash: { type: ["string", "null"] },
+    candidate_commits: { type: "object" },
+    error: {
+      type: "object",
+      required: ["code", "message", "stderr", "stdout"],
+      properties: {
+        code: { type: ["string", "number"] },
+        message: { type: "string" },
+        stderr: { type: ["string", "null"] },
+        stdout: { type: ["string", "null"] },
+      },
+      additionalProperties: false,
     },
   },
   additionalProperties: false,
@@ -189,7 +232,7 @@ export function validateSchemaShape(value, schema, pathName = "assessment") {
 }
 
 export function assertValidAssessment(assessment) {
-  const errors = validateSchemaShape(assessment, ASSESSMENT_SCHEMA);
+  const errors = validateSchemaShape(assessment, RAW_LLM_ASSESSMENT_SCHEMA);
   if (errors.length > 0) {
     throw Object.assign(new Error(`Codex assessment failed schema validation: ${errors.join("; ")}`), {
       code: ERROR_CODES.LLM_ASSESSMENT_FAILED,
@@ -197,8 +240,17 @@ export function assertValidAssessment(assessment) {
   }
 }
 
+export function assertValidNormalizedAssessment(assessment) {
+  const errors = validateSchemaShape(assessment, NORMALIZED_ASSESSMENT_SCHEMA, "normalized_assessment");
+  if (errors.length > 0) {
+    throw Object.assign(new Error(`Normalized assessment failed schema validation: ${errors.join("; ")}`), {
+      code: ERROR_CODES.LLM_ASSESSMENT_FAILED,
+    });
+  }
+}
+
 export function normalizeAssessment(assessment, evidence) {
-  return {
+  const normalized = {
     ...assessment,
     llm_used: true,
     assessed_at: new Date().toISOString(),
@@ -206,10 +258,12 @@ export function normalizeAssessment(assessment, evidence) {
     evidence_hash: evidence.evidence_hash ?? null,
     candidate_commits: evidence.candidate_commits ?? {},
   };
+  assertValidNormalizedAssessment(normalized);
+  return normalized;
 }
 
 export function fallbackAssessment(error, evidence) {
-  return {
+  const fallback = {
     status: "needs-user",
     recommendation: "hold",
     llm_used: false,
@@ -223,6 +277,8 @@ export function fallbackAssessment(error, evidence) {
         severity: "blocking",
         title: "LLM assessment unavailable",
         detail: error.message,
+        upstream: null,
+        source_path: null,
       },
     ],
     adapter_updates: [],
@@ -236,6 +292,8 @@ export function fallbackAssessment(error, evidence) {
       stdout: error.stdout ? String(error.stdout).slice(0, 4000) : null,
     },
   };
+  assertValidNormalizedAssessment(fallback);
+  return fallback;
 }
 
 export function markdownSummary(assessment) {
@@ -361,7 +419,7 @@ export async function callCodexAssessment({ repoRoot, evidence }) {
   const outputPath = path.join(tempRoot, "assessment-output.json");
 
   try {
-    await writeJsonAtomic(schemaPath, ASSESSMENT_SCHEMA);
+    await writeJsonAtomic(schemaPath, RAW_LLM_ASSESSMENT_SCHEMA);
     const prompt = buildPrompt(evidence);
     const promptBytes = Buffer.byteLength(prompt, "utf8");
     if (promptBytes > MAX_PROMPT_BYTES) {

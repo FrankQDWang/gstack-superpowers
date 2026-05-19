@@ -1,7 +1,7 @@
 ---
 name: fw-ship-lite
 description: "Use for branch finishing, release documentation, and release-readiness reporting without default deploy actions."
-manifest_hash: sha256:96ce573cf6726198db016437609570b3170330c0ea1f001329dacb822cbaaee4
+manifest_hash: sha256:3ccc2319b656a935874c69c8cc904d74aec844954204dc7877f27aafcab5fce7
 generated_from: workflow.manifest.yaml
 ---
 
@@ -12,9 +12,10 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Stage Contract
 
 - Stage: ship-lite
-- Owner: mixed
+- Owner: codex-orchestrator
 - Role: Conditional
-- Primary system: mixed
+- Primary method: mixed
+- Methods: superpowers, gstack
 - Contract: Report readiness only. Do not default to deploy, land, canary, merge, or release side effects.
 
 ## Inputs
@@ -69,9 +70,14 @@ Every run of this wrapper should be able to produce a machine-readable stage art
 {
   "wrapper": "fw-ship-lite",
   "stage": "ship-lite",
-  "owner": "mixed",
+  "owner": "codex-orchestrator",
+  "primary_method": "mixed",
+  "methods": [
+    "superpowers",
+    "gstack"
+  ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:96ce573cf6726198db016437609570b3170330c0ea1f001329dacb822cbaaee4",
+  "manifest_hash": "sha256:3ccc2319b656a935874c69c8cc904d74aec844954204dc7877f27aafcab5fce7",
   "inputs": [],
   "outputs": [],
   "references_read": [],

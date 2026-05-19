@@ -2,6 +2,7 @@
 
 import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -31,6 +32,34 @@ import {
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_RESOLVE_RETRY_DELAYS_MS = [500, 1500];
+const MAX_INVENTORY_RISK_FILE_BYTES = 256 * 1024;
+const INVENTORY_SOURCE_PATTERNS = [
+  /(^|\/)SKILL\.md$/,
+  /(^|\/)(README|README\.md|LICENSE|NOTICE|plugin\.json|package\.json)$/i,
+  /(^|\/)(install|setup|bootstrap|postinstall)[^/]*\.(sh|js|mjs|ts)$/i,
+];
+const INVENTORY_RISK_PATTERNS = [
+  {
+    name: "deploy_release_canary",
+    regex: /\b(deploy|release|canary|land-and-deploy)\b/i,
+  },
+  {
+    name: "credentials",
+    regex: /\b(api[_-]?key|token|secret|credential|password)\b/i,
+  },
+  {
+    name: "telemetry",
+    regex: /\b(telemetry|analytics|tracking|phone home)\b/i,
+  },
+  {
+    name: "network",
+    regex: /\b(curl|wget|fetch\s+https?:|http request|network)\b/i,
+  },
+  {
+    name: "shell_execution",
+    regex: /\b(chmod\s+\+x|child_process|execFile|spawn|shell|bash|zsh|sh\s+-c)\b/i,
+  },
+];
 
 class CliError extends Error {
   constructor(code, message, details = {}, status = RUN_STATUS.FAILED) {
@@ -96,6 +125,153 @@ export function classifyLsRemoteFailure(error) {
   };
 }
 
+function redactPath(value) {
+  if (!value) return value;
+  const home = os.homedir();
+  return String(value).startsWith(home) ? `$HOME${String(value).slice(home.length)}` : value;
+}
+
+function relativeToPluginRoot(pluginRoot, filePath) {
+  return path.relative(pluginRoot, filePath).split(path.sep).join("/");
+}
+
+function posixUnique(paths) {
+  return [...new Set(paths)].sort();
+}
+
+function isInventorySourcePath(relativePath) {
+  return INVENTORY_SOURCE_PATTERNS.some((pattern) => pattern.test(relativePath));
+}
+
+function isSkillPath(relativePath) {
+  return /(^|\/)SKILL\.md$/.test(relativePath);
+}
+
+function isMetadataSourcePath(relativePath) {
+  return isInventorySourcePath(relativePath) && !isSkillPath(relativePath);
+}
+
+function parseNameStatus(output) {
+  return output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [status, firstPath, secondPath] = line.split(/\s+/);
+      return {
+        status,
+        path: secondPath ?? firstPath,
+        old_path: secondPath ? firstPath : null,
+      };
+    });
+}
+
+export function buildInventorySnapshot({
+  upstream,
+  activeCommit,
+  candidateCommit,
+  allowlistedPaths,
+  activePaths,
+  candidatePaths,
+  changedFiles,
+  riskFiles,
+}) {
+  const allowlisted = new Set(allowlistedPaths ?? []);
+  const activeSkillPaths = new Set((activePaths ?? []).filter(isSkillPath));
+  const candidateSkillPaths = new Set((candidatePaths ?? []).filter(isSkillPath));
+  const metadataFiles = posixUnique((candidatePaths ?? []).filter(isMetadataSourcePath));
+  return {
+    upstream,
+    active_commit: activeCommit ?? null,
+    candidate_commit: candidateCommit ?? null,
+    active_skill_paths: [...activeSkillPaths].sort(),
+    candidate_skill_paths: [...candidateSkillPaths].sort(),
+    skill_paths_added: [...candidateSkillPaths].filter((sourcePath) => !activeSkillPaths.has(sourcePath)).sort(),
+    skill_paths_removed: [...activeSkillPaths].filter((sourcePath) => !candidateSkillPaths.has(sourcePath)).sort(),
+    metadata_files: metadataFiles,
+    metadata_files_changed: (changedFiles ?? [])
+      .filter((change) => isMetadataSourcePath(change.path))
+      .sort((a, b) => a.path.localeCompare(b.path)),
+    non_allowlisted_changed_files: (changedFiles ?? [])
+      .filter((change) => !allowlisted.has(change.path))
+      .sort((a, b) => a.path.localeCompare(b.path)),
+    non_allowlisted_risk_files: (riskFiles ?? []).sort((a, b) => a.source_path.localeCompare(b.source_path)),
+  };
+}
+
+async function listTreePaths(checkoutDir, commit) {
+  if (!commit) return [];
+  const { stdout } = await runGit(["-C", checkoutDir, "ls-tree", "-r", "--name-only", commit]);
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .sort();
+}
+
+async function diffNameStatus(checkoutDir, activeCommit, candidateCommit) {
+  if (!activeCommit || !candidateCommit) return [];
+  const { stdout } = await runGit(["-C", checkoutDir, "diff", "--name-status", activeCommit, candidateCommit]);
+  return parseNameStatus(stdout);
+}
+
+function riskMarkersForContent({ upstream, sourcePath, content }) {
+  const markers = [];
+  content.split(/\r?\n/).forEach((line, index) => {
+    for (const pattern of INVENTORY_RISK_PATTERNS) {
+      if (pattern.regex.test(line)) {
+        markers.push({
+          upstream,
+          source_path: sourcePath,
+          marker: pattern.name,
+          line: index + 1,
+          excerpt: line.trim().slice(0, 180),
+        });
+      }
+    }
+  });
+  return markers;
+}
+
+async function readCandidateBlobForRiskScan(checkoutDir, commit, sourcePath) {
+  if (!commit || !sourcePath) return null;
+  let sizeOutput;
+  try {
+    ({ stdout: sizeOutput } = await runGit(["-C", checkoutDir, "cat-file", "-s", `${commit}:${sourcePath}`]));
+  } catch {
+    return null;
+  }
+  const size = Number.parseInt(sizeOutput.trim(), 10);
+  if (!Number.isFinite(size) || size > MAX_INVENTORY_RISK_FILE_BYTES) return null;
+  const { stdout } = await runGit(["-C", checkoutDir, "show", `${commit}:${sourcePath}`]);
+  if (stdout.includes("\0")) return null;
+  return stdout;
+}
+
+async function scanNonAllowlistedRiskFiles({ checkoutDir, upstream, candidateCommit, changedFiles, allowlistedPaths }) {
+  const allowlisted = new Set(allowlistedPaths);
+  const findings = [];
+  for (const change of changedFiles) {
+    if (!change.path || allowlisted.has(change.path) || change.status === "D") continue;
+    const content = await readCandidateBlobForRiskScan(checkoutDir, candidateCommit, change.path);
+    if (content === null) continue;
+    const markers = riskMarkersForContent({
+      upstream,
+      sourcePath: change.path,
+      content,
+    });
+    if (markers.length > 0) {
+      findings.push({
+        upstream,
+        source_path: change.path,
+        status: change.status,
+        markers,
+      });
+    }
+  }
+  return findings;
+}
+
 function environmentSnapshot() {
   const proxyKeys = [
     "HTTP_PROXY",
@@ -108,11 +284,11 @@ function environmentSnapshot() {
     "no_proxy",
   ];
   return {
-    cwd: process.cwd(),
+    cwd: redactPath(process.cwd()),
     codex_ci: process.env.CODEX_CI ?? null,
     codex_shell: process.env.CODEX_SHELL ?? null,
-    codex_thread_id: process.env.CODEX_THREAD_ID ?? null,
-    bundle_identifier: process.env.__CFBundleIdentifier ?? null,
+    codex_thread_id: process.env.CODEX_THREAD_ID ? "set" : null,
+    bundle_identifier: process.env.__CFBundleIdentifier ? "set" : null,
     proxy_env: Object.fromEntries(proxyKeys.map((key) => [key, process.env[key] ? "set" : "unset"])),
   };
 }
@@ -243,9 +419,9 @@ function commitFromPreflight(preflight, upstreamName) {
   return commit;
 }
 
-async function materializeCandidate({ pluginRoot, manifest, upstreamName, upstream, commit }) {
+async function materializeCandidate({ pluginRoot, manifest, upstreamName, upstream, commit, activeCommit }) {
   const safeUpstreamName = assertSafeUpstreamName(upstreamName);
-  const relativePaths = listAllowlistedSourcePaths(manifest, safeUpstreamName);
+  const allowlistedPaths = listAllowlistedSourcePaths(manifest, safeUpstreamName);
   const tempRoot = await makeTempDir(`frank-gstack-superpowers-${safeUpstreamName}-`);
   const checkoutDir = path.join(tempRoot, "checkout");
 
@@ -254,6 +430,34 @@ async function materializeCandidate({ pluginRoot, manifest, upstreamName, upstre
     await runGit(["init", checkoutDir]);
     await runGit(["-C", checkoutDir, "remote", "add", "origin", upstream.repo]);
     await runGit(["-C", checkoutDir, "fetch", "--depth=1", "origin", commit]);
+    if (activeCommit && activeCommit !== commit) {
+      await runGit(["-C", checkoutDir, "fetch", "--depth=1", "origin", activeCommit]);
+    }
+
+    const [activePaths, candidatePaths, changedFiles] = await Promise.all([
+      listTreePaths(checkoutDir, activeCommit),
+      listTreePaths(checkoutDir, commit),
+      diffNameStatus(checkoutDir, activeCommit, commit),
+    ]);
+    const riskFiles = await scanNonAllowlistedRiskFiles({
+      checkoutDir,
+      upstream: safeUpstreamName,
+      candidateCommit: commit,
+      changedFiles,
+      allowlistedPaths,
+    });
+    const inventory = buildInventorySnapshot({
+      upstream: safeUpstreamName,
+      activeCommit,
+      candidateCommit: commit,
+      allowlistedPaths,
+      activePaths,
+      candidatePaths,
+      changedFiles,
+      riskFiles,
+    });
+    const inventoryPaths = candidatePaths.filter(isInventorySourcePath);
+    const relativePaths = posixUnique([...allowlistedPaths, ...inventoryPaths]);
 
     for (const relativePath of relativePaths) {
       const { stdout } = await runGit(["-C", checkoutDir, "show", `FETCH_HEAD:${relativePath}`]);
@@ -276,12 +480,20 @@ async function materializeCandidate({ pluginRoot, manifest, upstreamName, upstre
         missing: result.missing,
       });
     }
+    await writeJsonAtomic(path.join(destinationRoot, "_inventory.json"), inventory);
 
     return {
       upstream: safeUpstreamName,
       commit,
       copied: result.copied.map((entry) => entry.relative_path),
-      materialized_root: destinationRoot,
+      allowlisted_copied: result.copied
+        .map((entry) => entry.relative_path)
+        .filter((relativePath) => allowlistedPaths.includes(relativePath)),
+      inventory_copied: result.copied
+        .map((entry) => entry.relative_path)
+        .filter((relativePath) => !allowlistedPaths.includes(relativePath)),
+      inventory_snapshot: "_inventory.json",
+      materialized_root: relativeToPluginRoot(pluginRoot, destinationRoot),
     };
   } catch (error) {
     if (error instanceof CliError) throw error;
@@ -318,7 +530,7 @@ async function invalidateAssessmentArtifacts(pluginRoot) {
   for (const artifactPath of paths) {
     if (await pathExists(artifactPath)) {
       await fs.rm(artifactPath, { force: true });
-      removed.push(artifactPath);
+      removed.push(relativeToPluginRoot(pluginRoot, artifactPath));
     }
   }
 
@@ -335,6 +547,7 @@ export async function syncCandidates() {
   for (const [upstreamName, upstream] of Object.entries(state.manifest.upstreams ?? {})) {
     const safeUpstreamName = assertSafeUpstreamName(upstreamName);
     const commit = commitFromPreflight(preflight, safeUpstreamName);
+    const lockUpstream = ensureLockUpstream(state.lockfile, safeUpstreamName, upstream);
     materialized.push(
       await materializeCandidate({
         pluginRoot: state.pluginRoot,
@@ -342,10 +555,10 @@ export async function syncCandidates() {
         upstreamName: safeUpstreamName,
         upstream,
         commit,
+        activeCommit: lockUpstream.active_commit,
       }),
     );
 
-    const lockUpstream = ensureLockUpstream(state.lockfile, safeUpstreamName, upstream);
     lockUpstream.repo = upstream.repo;
     lockUpstream.branch = upstream.branch;
     lockUpstream.candidate_commit = commit;

@@ -1,7 +1,7 @@
 ---
 name: fw-plan-review
 description: "Use after fw-plan to run gstack plan-eng-review and conditional plan-design-review before build."
-manifest_hash: sha256:96ce573cf6726198db016437609570b3170330c0ea1f001329dacb822cbaaee4
+manifest_hash: sha256:3ccc2319b656a935874c69c8cc904d74aec844954204dc7877f27aafcab5fce7
 generated_from: workflow.manifest.yaml
 ---
 
@@ -12,9 +12,10 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Stage Contract
 
 - Stage: plan-review
-- Owner: gstack
+- Owner: codex-orchestrator
 - Role: Gate
-- Primary system: gstack
+- Primary method: gstack
+- Methods: gstack
 - Contract: Run gstack plan-eng-review as the planning gate, use plan-design-review only for UI/UX-affecting plans, then stop before fw-build.
 
 ## Inputs
@@ -64,9 +65,13 @@ Every run of this wrapper should be able to produce a machine-readable stage art
 {
   "wrapper": "fw-plan-review",
   "stage": "plan-review",
-  "owner": "gstack",
+  "owner": "codex-orchestrator",
+  "primary_method": "gstack",
+  "methods": [
+    "gstack"
+  ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:96ce573cf6726198db016437609570b3170330c0ea1f001329dacb822cbaaee4",
+  "manifest_hash": "sha256:3ccc2319b656a935874c69c8cc904d74aec844954204dc7877f27aafcab5fce7",
   "inputs": [],
   "outputs": [],
   "references_read": [],

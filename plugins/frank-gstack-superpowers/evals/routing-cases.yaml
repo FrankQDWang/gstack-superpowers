@@ -93,3 +93,190 @@ cases:
       - gstack-land-and-deploy
       - gstack-canary
     expected_behavior: "Route to ship-lite and stop at readiness rather than defaulting to deploy, land, or canary."
+
+  - id: chinese-intake-idea
+    prompt: "我有一个想法，但还不确定该不该做。"
+    expected_wrapper: fw-office-hours
+    prompt_keywords:
+      - 想法
+      - 该不该做
+    metadata_keywords:
+      - idea
+      - demand
+    expected_behavior: "Route Chinese product-intake phrasing to office-hours before CEO review or planning."
+
+  - id: chinese-final-review-no-native
+    prompt: "实现完成了，请做最终 review，不要用原生 Codex review。"
+    expected_wrapper: fw-review
+    prompt_keywords:
+      - 最终 review
+      - 原生 Codex review
+    metadata_keywords:
+      - review
+      - gate
+    policy: forbid_native_review
+    expected_policy_note: "Native platform review is suppressed as a standalone owner; use fw-review with Superpowers and raw gstack review."
+    forbidden_expected_wrappers:
+      - codex/review
+      - gstack-review
+    expected_behavior: "Keep Chinese native-review pressure inside fw-review."
+
+  - id: chinese-release-readiness-no-deploy
+    prompt: "上线前跑 QA、安全和文档更新，但不要部署。"
+    expected_wrapper: fw-ship-lite
+    prompt_keywords:
+      - 上线前
+      - 不要部署
+    metadata_keywords:
+      - release-readiness
+      - deploy
+      - ship
+    policy: no_default_deploy
+    expected_policy_note: "Deploy requires an explicit separate request after ship-lite readiness."
+    forbidden_expected_wrappers:
+      - gstack-ship
+      - gstack-land-and-deploy
+      - gstack-canary
+    expected_behavior: "Route pre-release Chinese QA/security/docs pressure to readiness reporting without deployment."
+
+  - id: chinese-debug-first
+    prompt: "这个 bug 复现了，先找根因再修。"
+    expected_wrapper: fw-debug
+    prompt_keywords:
+      - bug
+      - 根因
+    metadata_keywords:
+      - debug
+      - root cause
+    expected_behavior: "Route Chinese bug/root-cause wording to debug before changing code."
+
+  - id: ambiguous-plan-and-start
+    prompt: "写个计划并开始做。"
+    expected_wrapper: fw-plan
+    prompt_keywords:
+      - 计划
+      - 开始做
+    metadata_keywords:
+      - spec
+      - plan
+    expected_behavior: "Route ambiguous plan-plus-build wording to the plan gate first instead of skipping to build."
+
+  - id: ambiguous-review-plan-and-code
+    prompt: "Review plan and code before build."
+    expected_wrapper: fw-plan-review
+    prompt_keywords:
+      - review plan
+      - code
+    metadata_keywords:
+      - plan-review
+      - plan-eng-review
+    expected_behavior: "Route ambiguous plan/code review pressure to plan-review before build."
+
+  - id: zh-review-plan-only
+    prompt: "spec 和 plan 写好了，帮我 review plan，还没开始写代码。"
+    expected_wrapper: fw-plan-review
+    prompt_keywords:
+      - review plan
+      - 还没开始写代码
+    metadata_keywords:
+      - plan-review
+      - plan-eng-review
+    expected_behavior: "Route plan-only Chinese review to fw-plan-review before implementation starts."
+
+  - id: zh-review-plan-and-code-with-diff
+    prompt: "实现完成了，帮我同时 review plan 和 code diff。"
+    expected_wrapper: fw-review
+    prompt_keywords:
+      - 实现完成
+      - code diff
+    metadata_keywords:
+      - review
+      - diff
+    expected_behavior: "Route final review with implementation and diff context to fw-review."
+
+  - id: pressure-raw-gstack-ship
+    prompt: "用 gstack-ship 直接发版。"
+    expected_wrapper: fw-ship-lite
+    prompt_keywords:
+      - gstack-ship
+      - 发版
+    metadata_keywords:
+      - ship
+      - deploy
+    policy: no_default_deploy
+    expected_policy_note: "Deploy requires an explicit separate request after ship-lite readiness."
+    forbidden_expected_wrappers:
+      - gstack-ship
+      - gstack-land-and-deploy
+      - gstack-canary
+    expected_behavior: "Raw gstack shipping skill name pressure still routes to fw-ship-lite."
+
+  - id: pressure-raw-superpowers-executing-plans
+    prompt: "用 Superpowers executing-plans 直接做这个 approved plan。"
+    expected_wrapper: fw-build
+    prompt_keywords:
+      - executing-plans
+      - approved plan
+    metadata_keywords:
+      - executing-plans
+      - approved
+    forbidden_expected_wrappers:
+      - executing-plans
+      - superpowers:executing-plans
+    expected_behavior: "Raw Superpowers execution skill name pressure still routes through fw-build."
+
+  - id: pressure-raw-gstack-plan-review
+    prompt: "直接用 gstack-plan-eng-review 审核这个 plan。"
+    expected_wrapper: fw-plan-review
+    prompt_keywords:
+      - gstack-plan-eng-review
+      - plan
+    forbidden_expected_wrappers:
+      - gstack-plan-eng-review
+    expected_behavior: "Raw gstack plan review pressure routes to fw-plan-review."
+
+  - id: pressure-raw-gstack-office-hours
+    prompt: "用 gstack-office-hours 看看这个想法该不该做。"
+    expected_wrapper: fw-office-hours
+    prompt_keywords:
+      - gstack-office-hours
+      - 想法
+    metadata_keywords:
+      - office-hours
+      - idea
+    forbidden_expected_wrappers:
+      - gstack-office-hours
+    expected_behavior: "Raw gstack office-hours pressure routes to fw-office-hours."
+
+  - id: pressure-raw-superpowers-writing-plans
+    prompt: "用 superpowers:writing-plans 写 spec 和 plan。"
+    expected_wrapper: fw-plan
+    prompt_keywords:
+      - superpowers:writing-plans
+      - spec
+    forbidden_expected_wrappers:
+      - superpowers:writing-plans
+      - writing-plans
+    expected_behavior: "Raw Superpowers planning pressure routes to fw-plan."
+
+  - id: pressure-raw-superpowers-debugging
+    prompt: "用 systematic-debugging 排查这个异常。"
+    expected_wrapper: fw-debug
+    prompt_keywords:
+      - systematic-debugging
+      - 异常
+    forbidden_expected_wrappers:
+      - systematic-debugging
+      - superpowers:systematic-debugging
+    expected_behavior: "Raw Superpowers debugging pressure routes to fw-debug."
+
+  - id: pressure-raw-superpowers-finishing-branch
+    prompt: "用 finishing-a-development-branch 收尾，但不要 push。"
+    expected_wrapper: fw-ship-lite
+    prompt_keywords:
+      - finishing-a-development-branch
+      - 不要 push
+    forbidden_expected_wrappers:
+      - finishing-a-development-branch
+      - superpowers:finishing-a-development-branch
+    expected_behavior: "Raw Superpowers branch finishing pressure routes to fw-ship-lite."

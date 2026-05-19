@@ -13,10 +13,14 @@
     "generate": "node plugins/frank-gstack-superpowers/scripts/generate-plugin.mjs",
     "audit:routing": "node plugins/frank-gstack-superpowers/scripts/audit-routing.mjs",
     "eval:routing": "node plugins/frank-gstack-superpowers/scripts/eval-routing.mjs",
+    "generate:notice": "node plugins/frank-gstack-superpowers/scripts/notice.mjs --write",
+    "audit:notice": "node plugins/frank-gstack-superpowers/scripts/notice.mjs",
     "evidence:update": "node plugins/frank-gstack-superpowers/scripts/build-update-evidence.mjs",
     "llm:assess-updates": "node plugins/frank-gstack-superpowers/scripts/llm-assess-updates.mjs",
     "diff:report": "node plugins/frank-gstack-superpowers/scripts/diff-report.mjs",
     "sync:upstreams": "node plugins/frank-gstack-superpowers/scripts/sync-upstreams.mjs",
+    "verify:no-private-artifacts": "node plugins/frank-gstack-superpowers/scripts/verify-no-private-artifacts.mjs",
+    "verify:governance": "npm test && npm run audit:routing && npm run eval:routing && npm run audit:notice && npm run verify:no-private-artifacts",
     "test": "node --test plugins/frank-gstack-superpowers/test/*.test.mjs"
   },
   "devDependencies": {

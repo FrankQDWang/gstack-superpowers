@@ -151,7 +151,7 @@ The output should preserve issue identifiers, file paths, commands, and exact fa
 const STAGE_CONTRACTS = Object.freeze({
   "fw-office-hours": {
     stage: "office-hours",
-    owner: "gstack",
+    owner: "codex-orchestrator",
     inputs: ["Raw idea, product question, demand signal, or scope uncertainty."],
     outputs: [
       "Office-hours notes, demand reality assessment, direction options, and explicit user confirmation or block before fw-ceo-review.",
@@ -161,7 +161,7 @@ const STAGE_CONTRACTS = Object.freeze({
   },
   "fw-ceo-review": {
     stage: "ceo-review",
-    owner: "gstack",
+    owner: "codex-orchestrator",
     inputs: ["User-confirmed office-hours direction, scope notes, and unresolved premise risks."],
     outputs: [
       "CEO-level scope challenge, ambition and premise notes, and explicit user confirmation or block before fw-plan.",
@@ -171,7 +171,7 @@ const STAGE_CONTRACTS = Object.freeze({
   },
   "fw-plan": {
     stage: "plan",
-    owner: "superpowers",
+    owner: "codex-orchestrator",
     inputs: ["Confirmed direction, scope boundaries, and enough constraints to write the spec and implementation plan."],
     outputs: [
       "Superpowers spec in docs/superpowers/specs/ plus linked implementation plan in docs/superpowers/plans/, ready for fw-plan-review.",
@@ -181,7 +181,7 @@ const STAGE_CONTRACTS = Object.freeze({
   },
   "fw-plan-review": {
     stage: "plan-review",
-    owner: "gstack",
+    owner: "codex-orchestrator",
     inputs: ["Completed Superpowers spec, linked implementation plan, and relevant repo context."],
     outputs: ["Plan review verdict, engineering risks, conditional design review notes, and explicit user confirmation or block before fw-build."],
     contract:
@@ -189,28 +189,28 @@ const STAGE_CONTRACTS = Object.freeze({
   },
   "fw-build": {
     stage: "build",
-    owner: "superpowers",
+    owner: "codex-orchestrator",
     inputs: ["Approved implementation plan that links to its spec, repository context, and verification expectations."],
     outputs: ["Scoped code changes, tests, verification evidence, and remaining risks."],
     contract: "Execute implementation discipline with worktree, TDD, plan execution, and verification practices.",
   },
   "fw-debug": {
     stage: "debug",
-    owner: "superpowers",
+    owner: "codex-orchestrator",
     inputs: ["Bug report, failing test, unexpected behavior, or repro evidence."],
     outputs: ["Root cause, fix, regression verification, and any conditional investigation findings."],
     contract: "Find root cause before fixing. Use gstack investigation only as conditional support.",
   },
   "fw-review": {
     stage: "review",
-    owner: "mixed",
+    owner: "codex-orchestrator",
     inputs: ["Completed implementation, diff, tests, and review request context."],
     outputs: ["Evidence-backed findings, policy note, remediation route, and unresolved risks."],
     contract: "Run the curated review gate with Superpowers review discipline and raw gstack review.",
   },
   "fw-ship-lite": {
     stage: "ship-lite",
-    owner: "mixed",
+    owner: "codex-orchestrator",
     inputs: ["Reviewed branch, verification evidence, and release documentation context."],
     outputs: ["Branch finishing status, release-readiness report, documentation notes, and explicit next gate."],
     contract: "Report readiness only. Do not default to deploy, land, canary, merge, or release side effects.",
@@ -419,11 +419,14 @@ ${listLines(wrapper.suppress ?? [])}
 
 function stageArtifactTemplate(wrapperName, wrapper, manifest) {
   const contract = STAGE_CONTRACTS[wrapperName];
+  const owner = wrapper.owner ?? contract.owner;
   return JSON.stringify(
     {
       wrapper: wrapperName,
       stage: contract.stage,
-      owner: contract.owner,
+      owner,
+      primary_method: wrapper.primary,
+      methods: wrapper.methods ?? [],
       status: "success|needs-user|blocked|failed",
       manifest_hash: "sha256:<manifest-hash>",
       inputs: [],
@@ -469,9 +472,10 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Stage Contract
 
 - Stage: ${contract.stage}
-- Owner: ${contract.owner}
+- Owner: ${wrapper.owner ?? contract.owner}
 - Role: ${wrapper.role}
-- Primary system: ${wrapper.primary}
+- Primary method: ${wrapper.primary}
+- Methods: ${(wrapper.methods ?? []).join(", ")}
 - Contract: ${contract.contract}
 
 ## Inputs

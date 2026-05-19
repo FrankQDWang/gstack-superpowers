@@ -303,7 +303,10 @@ upstream_skills:
 wrappers:
   fw-office-hours:
     description: Use for gstack office-hours idea intake, demand reality, product direction, and problem framing before CEO review.
+    owner: codex-orchestrator
     primary: gstack
+    methods:
+      - gstack
     role: Core
     references:
       - adapters/gstack/common-safety.md
@@ -312,7 +315,10 @@ wrappers:
       - superpowers/brainstorming
   fw-ceo-review:
     description: Use after office-hours confirms direction to run gstack CEO-level scope, ambition, and premise review before planning.
+    owner: codex-orchestrator
     primary: gstack
+    methods:
+      - gstack
     role: Core
     references:
       - adapters/gstack/common-safety.md
@@ -321,14 +327,20 @@ wrappers:
       - superpowers/brainstorming
   fw-plan:
     description: Use after CEO review confirms direction to write Superpowers spec and linked implementation plan.
+    owner: codex-orchestrator
     primary: superpowers
+    methods:
+      - superpowers
     role: Core
     references:
       - superpowers/skills/writing-plans/SKILL.md
     suppress: []
   fw-plan-review:
     description: Use after fw-plan to run gstack plan-eng-review and conditional plan-design-review before build.
+    owner: codex-orchestrator
     primary: gstack
+    methods:
+      - gstack
     role: Gate
     references:
       - adapters/gstack/common-safety.md
@@ -338,7 +350,10 @@ wrappers:
     suppress: []
   fw-build:
     description: Use for approved implementation with Superpowers worktrees, TDD, execution plans, subagents, and verification.
+    owner: codex-orchestrator
     primary: superpowers
+    methods:
+      - superpowers
     role: Core
     references:
       - superpowers/skills/using-git-worktrees/SKILL.md
@@ -350,7 +365,11 @@ wrappers:
     suppress: []
   fw-debug:
     description: Use for bugs and unexpected behavior; use Superpowers root-cause debugging before conditional gstack investigation.
+    owner: codex-orchestrator
     primary: superpowers
+    methods:
+      - superpowers
+      - gstack
     role: Conditional
     references:
       - superpowers/skills/systematic-debugging/SKILL.md
@@ -359,7 +378,11 @@ wrappers:
     suppress: []
   fw-review:
     description: Use when implementation is complete and review must combine Superpowers with raw gstack review.
+    owner: codex-orchestrator
     primary: mixed
+    methods:
+      - superpowers
+      - gstack
     role: Gate
     references:
       - superpowers/skills/requesting-code-review/SKILL.md
@@ -376,7 +399,11 @@ wrappers:
       - codex/review
   fw-ship-lite:
     description: Use for branch finishing, release documentation, and release-readiness reporting without default deploy actions.
+    owner: codex-orchestrator
     primary: mixed
+    methods:
+      - superpowers
+      - gstack
     role: Conditional
     references:
       - adapters/superpowers/finish-readiness.md

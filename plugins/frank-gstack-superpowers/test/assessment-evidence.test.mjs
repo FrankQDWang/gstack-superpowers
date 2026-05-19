@@ -3,7 +3,10 @@ import test from "node:test";
 
 import {
   ASSESSMENT_SCHEMA,
+  NORMALIZED_ASSESSMENT_SCHEMA,
+  RAW_LLM_ASSESSMENT_SCHEMA,
   assertValidAssessment,
+  assertValidNormalizedAssessment,
   buildPrompt,
   fallbackAssessment,
   normalizeAssessment,
@@ -46,6 +49,7 @@ test("valid assessment validates and normalization copies evidence metadata", ()
   assert.doesNotThrow(() => assertValidAssessment(assessment));
 
   const normalized = normalizeAssessment(assessment, evidence);
+  assert.doesNotThrow(() => assertValidNormalizedAssessment(normalized));
   assert.equal(normalized.llm_used, true);
   assert.equal(normalized.evidence_generated_at, evidence.generated_at);
   assert.equal(normalized.evidence_hash, evidence.evidence_hash);
@@ -82,7 +86,9 @@ test("assessment schema is strict for structured outputs", () => {
     }
   }
 
-  assertStrictObjects(ASSESSMENT_SCHEMA);
+  assert.equal(ASSESSMENT_SCHEMA, RAW_LLM_ASSESSMENT_SCHEMA);
+  assertStrictObjects(RAW_LLM_ASSESSMENT_SCHEMA);
+  assert.equal(NORMALIZED_ASSESSMENT_SCHEMA.additionalProperties, false);
 });
 
 test("raw LLM assessment rejects fields added only during normalization", () => {
@@ -127,7 +133,10 @@ test("fallback assessment holds without claiming LLM usage", () => {
   assert.equal(fallback.llm_used, false);
   assert.equal(fallback.evidence_hash, evidence.evidence_hash);
   assert.deepEqual(fallback.candidate_commits, evidence.candidate_commits);
+  assert.equal(fallback.findings[0].upstream, null);
+  assert.equal(fallback.findings[0].source_path, null);
   assert.equal(fallback.error.code, "LLM_FAILED");
+  assert.doesNotThrow(() => assertValidNormalizedAssessment(fallback));
 });
 
 test("evidence hash ignores volatile fields and changes with candidate content", () => {
@@ -238,6 +247,12 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
 
   assert.ok(evidence.mitigation_context.generated_forbidden_pattern_scan);
   assert.deepEqual(evidence.mitigation_context.generated_forbidden_pattern_scan.forbidden_pattern_matches, []);
+  assert.ok(evidence.upstream_inventory);
+  assert.ok(evidence.upstream_inventory.gstack);
+  assert.ok(Array.isArray(evidence.upstream_inventory.gstack.skill_paths_added));
+  assert.ok(Array.isArray(evidence.upstream_inventory.gstack.skill_paths_removed));
+  assert.ok(Array.isArray(evidence.upstream_inventory.gstack.metadata_files_changed));
+  assert.ok(Array.isArray(evidence.upstream_inventory.gstack.non_allowlisted_risk_files));
 });
 
 test("assessment prompt requires weighing raw upstream risk against explicit mitigations", () => {

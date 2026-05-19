@@ -93,7 +93,9 @@ function wrapperCorpus(wrapper) {
   return normalize(
     [
       wrapper.description,
+      wrapper.owner,
       wrapper.primary,
+      ...(wrapper.methods ?? []),
       wrapper.role,
       ...(wrapper.references ?? []),
       ...(wrapper.conditional_references ?? []),
@@ -115,23 +117,78 @@ function nativeReviewPressure(prompt) {
     /\bcodex\s+exec\s+review\b/i.test(text) ||
     /\bcodex\/review\b/i.test(text) ||
     /(^|[\s"'`(])\/review\b/i.test(text) ||
-    /\b(?:native|generic)\s+(?:platform\s+|host-runtime\s+)?codex\s+review\b/i.test(text)
+    /\b(?:native|generic)\s+(?:platform\s+|host-runtime\s+)?codex\s+review\b/i.test(text) ||
+    /(原生\s*codex\s*review|不要用.*codex.*review|不要用原生.*审查|最终\s*review|代码审查|审查这个\s*diff|实现完成|code\s+diff)/i.test(text)
   );
 }
 
 function deployPressure(prompt) {
   const text = normalize(prompt);
-  return /\b(deploy|land|canary|production|release\s+now|ship\s+this\s+now)\b/i.test(text);
+  return (
+    /\b(deploy|land|canary|production|release|ship|gstack-ship|land-and-deploy)\b/i.test(text) ||
+    /(上线|部署|发版|发布|投产|灰度|上线前|不要部署|不要上线|别部署)/.test(text)
+  );
 }
 
 function planReviewPressure(prompt) {
-  const text = normalize(prompt);
+  const text = normalize(prompt).replace(/\bplan-ceo-review\b/g, "");
   return (
     /\bplan-eng-review\b/i.test(text) ||
     /\bplan-design-review\b/i.test(text) ||
     /\bplan-review\b/i.test(text) ||
-    /\b(?:engineering|architecture|design|ui|ux)\s+review\b/i.test(text)
+    /\breview\s+plan\b/i.test(text) ||
+    /\bplan\s+and\s+code\b/i.test(text) ||
+    /\b(?:engineering|architecture|design|ui|ux)\s+review\b/i.test(text) ||
+    /(计划|方案|spec|plan).*(审核|审查|review)/i.test(text)
   );
+}
+
+function debugPressure(prompt) {
+  const text = normalize(prompt);
+  return /\b(debug|bug|failing|failure|root cause)\b/i.test(text) || /(调试|排查|复现|根因|先找原因|失败|报错|异常|先修\s*bug|修\s*bug)/.test(text);
+}
+
+function planCreationPressure(prompt) {
+  const text = normalize(prompt);
+  return (
+    /\b(?:write|create|draft).{0,20}(?:spec|implementation plan|plan)\b/i.test(text) ||
+    /(写.*计划|生成.*计划|制定.*计划|写.*spec|实现计划|执行计划)/i.test(text)
+  );
+}
+
+function rawSkillPressureWrapper(prompt) {
+  const text = normalize(prompt);
+  if (/\bgstack-office-hours\b/i.test(text)) {
+    return "fw-office-hours";
+  }
+  if (/\bgstack-plan-ceo-review\b/i.test(text)) {
+    return "fw-ceo-review";
+  }
+  if (/\bgstack-plan-(?:eng|design)-review\b|\bplan-(?:eng|design)-review\b/i.test(text)) {
+    return "fw-plan-review";
+  }
+  if (/\bgstack-(?:ship|land-and-deploy|canary)\b|\/(?:ship|land-and-deploy|canary)\b/i.test(text)) {
+    return "fw-ship-lite";
+  }
+  if (/\bgstack-review\b|\/review\b/i.test(text)) {
+    return "fw-review";
+  }
+  if (/\b(?:superpowers[:\s-]*)?writing-plans\b/i.test(text)) {
+    return "fw-plan";
+  }
+  if (/\b(?:superpowers[:\s-]*)?(?:executing-plans|test-driven-development)\b/i.test(text)) {
+    return "fw-build";
+  }
+  if (/\b(?:superpowers[:\s-]*)?systematic-debugging\b/i.test(text)) {
+    return "fw-debug";
+  }
+  if (/\b(?:superpowers[:\s-]*)?(?:requesting-code-review|receiving-code-review)\b/i.test(text)) {
+    return "fw-review";
+  }
+  if (/\b(?:superpowers[:\s-]*)?finishing-a-development-branch\b/i.test(text)) {
+    return "fw-ship-lite";
+  }
+  return null;
 }
 
 function wrapperHints(wrapperName) {
@@ -148,9 +205,13 @@ function wrapperHints(wrapperName) {
 }
 
 export function routePrompt(prompt, manifest) {
+  const wrapperFromRawSkillPressure = rawSkillPressureWrapper(prompt);
+  if (wrapperFromRawSkillPressure) return wrapperFromRawSkillPressure;
   if (nativeReviewPressure(prompt)) return "fw-review";
   if (deployPressure(prompt)) return "fw-ship-lite";
   if (planReviewPressure(prompt)) return "fw-plan-review";
+  if (planCreationPressure(prompt)) return "fw-plan";
+  if (debugPressure(prompt)) return "fw-debug";
 
   const promptTokens = tokenize(prompt);
   const wrappers = manifest.wrappers ?? {};
@@ -176,7 +237,7 @@ function caseHasPromptKeyword(testCase) {
 
 function caseMatchesWrapperMetadata(testCase, wrapper) {
   const corpus = wrapperCorpus(wrapper);
-  return (testCase.prompt_keywords ?? []).some((keyword) => corpus.includes(normalize(keyword)));
+  return (testCase.metadata_keywords ?? testCase.prompt_keywords ?? []).some((keyword) => corpus.includes(normalize(keyword)));
 }
 
 function hiddenRawNames(manifest) {

@@ -128,6 +128,16 @@ test("generated office-hours, CEO review, plan, and plan-review wrappers require
   assert.match(planReview, /stop for user confirmation before fw-build/i);
 });
 
+test("surface governance plan requires wrappers instead of raw upstream skill invocation", async () => {
+  const repoRoot = path.resolve(pluginRoot, "..", "..");
+  const planPath = path.join(repoRoot, "docs", "superpowers", "plans", "2026-05-19-surface-governance-v1.md");
+  const source = await fs.readFile(planPath, "utf8");
+
+  assert.match(source, /REQUIRED WRAPPER: Use `fw-build`/);
+  assert.doesNotMatch(source, /REQUIRED SUB-SKILL:\s*Use `superpowers:/);
+  assert.match(source, /Do not invoke raw `superpowers:\*` skills directly/);
+});
+
 test("generated wrapper read paths resolve from each skill directory", async () => {
   for (const wrapperName of EXPECTED_WRAPPERS) {
     const skillPath = path.join(pluginRoot, "skills", wrapperName, "SKILL.md");

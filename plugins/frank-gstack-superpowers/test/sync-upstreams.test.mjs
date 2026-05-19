@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buildInventorySnapshot,
   classifyLsRemoteFailure,
   preflightUpstreamResolution,
 } from "../scripts/sync-upstreams.mjs";
@@ -91,4 +92,41 @@ test("upstream preflight reports blocked when DNS remains unavailable", async ()
   assert.equal(preflight.upstreams.gstack.reason, "dns_unavailable");
   assert.equal(preflight.upstreams.gstack.attempts.length, 2);
   assert.ok(preflight.environment);
+});
+
+test("upstream inventory snapshot reports added skills and non-allowlisted risk files", () => {
+  const snapshot = buildInventorySnapshot({
+    upstream: "gstack",
+    activeCommit: "active",
+    candidateCommit: "candidate",
+    allowlistedPaths: ["office-hours/SKILL.md"],
+    activePaths: ["office-hours/SKILL.md", "README.md"],
+    candidatePaths: ["office-hours/SKILL.md", "new-skill/SKILL.md", "README.md", "scripts/install.sh"],
+    changedFiles: [
+      { status: "A", path: "new-skill/SKILL.md" },
+      { status: "M", path: "README.md" },
+      { status: "A", path: "scripts/install.sh" },
+    ],
+    riskFiles: [
+      {
+        upstream: "gstack",
+        source_path: "scripts/install.sh",
+        markers: [{ marker: "network", line: 1 }],
+      },
+    ],
+  });
+
+  assert.deepEqual(snapshot.skill_paths_added, ["new-skill/SKILL.md"]);
+  assert.deepEqual(snapshot.skill_paths_removed, []);
+  assert.deepEqual(snapshot.metadata_files, ["README.md", "scripts/install.sh"]);
+  assert.deepEqual(snapshot.metadata_files_changed, [
+    { status: "M", path: "README.md" },
+    { status: "A", path: "scripts/install.sh" },
+  ]);
+  assert.deepEqual(snapshot.non_allowlisted_changed_files, [
+    { status: "A", path: "new-skill/SKILL.md" },
+    { status: "M", path: "README.md" },
+    { status: "A", path: "scripts/install.sh" },
+  ]);
+  assert.equal(snapshot.non_allowlisted_risk_files.length, 1);
 });

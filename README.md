@@ -126,9 +126,7 @@ npm run generate
 Run the local verification suite:
 
 ```bash
-npm test
-npm run audit:routing
-npm run eval:routing
+npm run verify:governance
 ```
 
 Build update evidence and a review report:
@@ -145,9 +143,9 @@ Promotion is a separate, explicit step:
 ```bash
 npm run sync:upstreams -- --promote-candidate
 npm run generate
-npm test
-npm run audit:routing
-npm run eval:routing
+npm run generate:notice
+npm run verify:governance
+npm run diff:report
 ```
 
 ## Automation
@@ -183,6 +181,11 @@ The weekly automation should:
 4. write a concise Chinese `Brief` into `~/.codex/automations/weekly-curated-workflow-upstream-sync/last-run-summary.md`,
 5. stop for human approval.
 
+Raw runtime artifacts under `plugins/frank-gstack-superpowers/artifacts/` stay
+ignored and local. They are review inputs, not repository truth; durable
+provenance comes from `upstreams.lock.json`, generated wrappers, NOTICE, tests,
+and the human-approved apply commit.
+
 The Codex cron automation reads that brief and replies directly in the thread.
 It should not create a separate report file or inline raw evidence. The brief
 should answer, in plain terms: what changed in `gstack` and `superpowers`, how
@@ -195,9 +198,9 @@ beyond the most recent 8.
 
 After approval, run `scripts/weekly-upstream-sync-runner.sh --apply`. Apply mode
 re-runs the evidence path, promotes only when the LLM assessment allows it,
-regenerates wrappers, runs tests, routing audit, eval, and diff report, then
-fast-forwards local `main` so the curated workflow is immediately usable from
-the local source repo and global symlinked install.
+regenerates wrappers and NOTICE, runs `verify:governance`, writes the diff
+report, then fast-forwards local `main` so the curated workflow is immediately
+usable from the local source repo and global symlinked install.
 
 Push, PR creation, merge, deploy, release, and canary are separate explicit
 gates. The weekly runner must not perform them as part of report or apply. When

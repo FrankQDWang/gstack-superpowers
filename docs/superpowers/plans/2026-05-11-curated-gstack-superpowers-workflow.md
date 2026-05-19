@@ -12,6 +12,12 @@
 
 ---
 
+## Current Governance Repair
+
+This May 11 plan is historical/bootstrap context. For the current governance repair, execute `docs/superpowers/plans/2026-05-19-surface-governance-v1.md`.
+
+---
+
 ## Current Refinement: Split Intake and Plan Review Gates
 
 This follow-up keeps `fw-plan` aligned with Superpowers `writing-plans`, but splits the human decision gates into explicit wrapper boundaries:

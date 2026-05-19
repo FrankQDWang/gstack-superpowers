@@ -141,6 +141,7 @@ test("diff report has fixed sections and prevents dynamic headings from becoming
     "## LLM Assessment",
     "## Policy Violations",
     "## Wrapper Impact",
+    "## Upstream Inventory",
     "## Changed Files",
   ]);
   assert.doesNotMatch(markdown, /^# Injected/m);
@@ -174,6 +175,19 @@ test("diff report holds when LLM assessment is stale for current evidence", () =
       risk_markers: [],
       policy_violations: [],
       changed_allowlisted_files: [],
+      upstream_inventory: {
+        gstack: {
+          skill_paths_added: [
+            {
+              upstream: "gstack",
+              source_path: "new-skill/SKILL.md",
+            },
+          ],
+          skill_paths_removed: [],
+          metadata_files_changed: [],
+          non_allowlisted_risk_files: [],
+        },
+      },
     },
     assessment: {
       status: "ready",

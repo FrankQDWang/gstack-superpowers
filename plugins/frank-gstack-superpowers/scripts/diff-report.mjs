@@ -69,6 +69,22 @@ function renderChangedFile(change) {
   return `${singleLine(change.change_type, "changed")} ${inlineCode(sourcePath)} role=${inlineCode(change.role ?? "unknown")} adapter_required=${inlineCode(change.adapter_required === true ? "true" : "false")}`;
 }
 
+function renderInventoryItem(item) {
+  if (typeof item === "string") return inlineCode(item);
+  const sourcePath = `${singleLine(item.upstream, "unknown")}/${singleLine(item.source_path, "unknown")}`;
+  const type = item.change_type ? `${singleLine(item.change_type)} ` : "";
+  return `${type}${inlineCode(sourcePath)}`;
+}
+
+function renderInventoryRiskFile(item) {
+  if (typeof item === "string") return inlineCode(item);
+  const sourcePath = `${singleLine(item.upstream, "unknown")}/${singleLine(item.source_path, "unknown")}`;
+  const markers = Array.isArray(item.markers)
+    ? item.markers.map((marker) => singleLine(marker.marker, "risk")).join(", ")
+    : "risk";
+  return `${inlineCode(sourcePath)} markers=${inlineCode(markers)}`;
+}
+
 function stableJson(value) {
   if (value === undefined) return "null";
   if (Array.isArray(value)) return `[${value.map((item) => stableJson(item)).join(",")}]`;
@@ -127,6 +143,33 @@ function wrapperImpact(evidence) {
     }
     return `${inlineCode(change.skill_id ?? change.source_path)} changed; verify any wrapper references that depend on it.`;
   });
+}
+
+function inventorySummary(evidence) {
+  const inventory = evidence?.upstream_inventory ?? {};
+  const addedSkills = [];
+  const removedSkills = [];
+  const metadataChanges = [];
+  const riskFiles = [];
+
+  for (const data of Object.values(inventory)) {
+    addedSkills.push(...(data.skill_paths_added ?? []));
+    removedSkills.push(...(data.skill_paths_removed ?? []));
+    metadataChanges.push(...(data.metadata_files_changed ?? []));
+    riskFiles.push(...(data.non_allowlisted_risk_files ?? []));
+  }
+
+  return `### Added Skills
+${listOrNone(addedSkills, renderInventoryItem)}
+
+### Removed Skills
+${listOrNone(removedSkills, renderInventoryItem)}
+
+### Metadata Changes
+${listOrNone(metadataChanges, renderInventoryItem)}
+
+### Non-Allowlisted Risk Files
+${listOrNone(riskFiles, renderInventoryRiskFile)}`;
 }
 
 function renderAssessment(assessment, freshness = assessmentFreshness(null, assessment)) {
@@ -202,6 +245,10 @@ ${listOrNone(policyViolations, renderPolicyViolation)}
 ## Wrapper Impact
 
 ${listOrNone(wrapperImpact(evidence))}
+
+## Upstream Inventory
+
+${inventorySummary(evidence)}
 
 ## Changed Files
 

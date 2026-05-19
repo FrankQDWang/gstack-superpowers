@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { pathExists, writeJsonAtomic } from "./lib/fs-utils.mjs";
+import { pathExists, readJson, writeJsonAtomic } from "./lib/fs-utils.mjs";
 import {
   DEFAULT_PLUGIN_ROOT,
   adapterPath,
@@ -87,6 +87,12 @@ const GENERATED_FORBIDDEN_PATTERNS = [
   },
 ];
 
+const INVENTORY_PATTERNS = [
+  /(^|\/)SKILL\.md$/,
+  /(^|\/)(README|README\.md|LICENSE|NOTICE|plugin\.json|package\.json)$/i,
+  /(^|\/)(install|setup|bootstrap|postinstall)[^/]*\.(sh|js|mjs|ts)$/i,
+];
+
 class EvidenceError extends Error {
   constructor(code, message, details = {}, status = RUN_STATUS.FAILED) {
     super(message);
@@ -107,6 +113,10 @@ function sha256(value) {
 
 function repoRelative(repoRoot, filePath) {
   return path.relative(repoRoot, filePath).split(path.sep).join("/");
+}
+
+function posixRelative(root, filePath) {
+  return path.relative(root, filePath).split(path.sep).join("/");
 }
 
 const EVIDENCE_HASH_VOLATILE_FIELDS = new Set(["evidence_hash", "generated_at"]);
@@ -171,6 +181,131 @@ async function collectFiles(dirPath) {
     }
   }
   return files.sort();
+}
+
+function isInventoryPath(sourcePath) {
+  return INVENTORY_PATTERNS.some((pattern) => pattern.test(sourcePath));
+}
+
+function isSkillPath(sourcePath) {
+  return /(^|\/)SKILL\.md$/.test(sourcePath);
+}
+
+async function readUtf8IfText(filePath) {
+  const buffer = await fs.readFile(filePath);
+  if (buffer.includes(0)) return null;
+  return buffer.toString("utf8");
+}
+
+async function collectInventoryFiles(rootPath) {
+  if (!rootPath || !(await pathExists(rootPath))) return new Map();
+  const entries = new Map();
+  for (const filePath of await collectFiles(rootPath)) {
+    const sourcePath = posixRelative(rootPath, filePath);
+    if (!isInventoryPath(sourcePath)) continue;
+    const content = await readUtf8IfText(filePath);
+    if (content === null) continue;
+    entries.set(sourcePath, {
+      source_path: sourcePath,
+      sha256: sha256(content),
+      content,
+    });
+  }
+  return entries;
+}
+
+async function readInventorySnapshot(rootPath) {
+  if (!rootPath) return null;
+  const inventoryPath = path.join(rootPath, "_inventory.json");
+  if (!(await pathExists(inventoryPath))) return null;
+  return readJson(inventoryPath);
+}
+
+function diffInventoryEntries({ upstream, activeCommit, candidateCommit, activeEntries, candidateEntries, allowlistedPaths }) {
+  if (!candidateCommit) {
+    return {
+      skill_paths_added: [],
+      skill_paths_removed: [],
+      metadata_files_changed: [],
+      non_allowlisted_risk_files: [],
+    };
+  }
+
+  const activeSkillPaths = new Set([...activeEntries.keys()].filter(isSkillPath));
+  const candidateSkillPaths = new Set([...candidateEntries.keys()].filter(isSkillPath));
+  const allowlisted = new Set(allowlistedPaths);
+  const skill_paths_added = [...candidateSkillPaths]
+    .filter((sourcePath) => !activeSkillPaths.has(sourcePath))
+    .map((sourcePath) => ({
+      upstream,
+      source_path: sourcePath,
+      candidate_commit: candidateCommit,
+    }));
+  const skill_paths_removed = [...activeSkillPaths]
+    .filter((sourcePath) => !candidateSkillPaths.has(sourcePath))
+    .map((sourcePath) => ({
+      upstream,
+      source_path: sourcePath,
+      active_commit: activeCommit,
+    }));
+  const metadata_files_changed = [];
+  const non_allowlisted_risk_files = [];
+
+  for (const [sourcePath, candidateEntry] of candidateEntries) {
+    if (isSkillPath(sourcePath)) continue;
+    const activeEntry = activeEntries.get(sourcePath);
+    if (activeEntry?.sha256 !== candidateEntry.sha256) {
+      metadata_files_changed.push({
+        upstream,
+        source_path: sourcePath,
+        active_commit: activeCommit,
+        candidate_commit: candidateCommit,
+        active_sha256: activeEntry?.sha256 ?? null,
+        candidate_sha256: candidateEntry.sha256,
+        change_type: activeEntry ? "modified" : "added",
+      });
+    }
+  }
+
+  for (const [sourcePath, activeEntry] of activeEntries) {
+    if (isSkillPath(sourcePath)) continue;
+    if (!candidateEntries.has(sourcePath)) {
+      metadata_files_changed.push({
+        upstream,
+        source_path: sourcePath,
+        active_commit: activeCommit,
+        candidate_commit: candidateCommit,
+        active_sha256: activeEntry.sha256,
+        candidate_sha256: null,
+        change_type: "removed",
+      });
+    }
+  }
+
+  for (const [sourcePath, candidateEntry] of candidateEntries) {
+    if (allowlisted.has(sourcePath)) continue;
+    const markers = findRiskMarkers({
+      upstream,
+      sourcePath,
+      content: candidateEntry.content,
+      activeContent: activeEntries.get(sourcePath)?.content ?? null,
+    });
+    if (markers.length === 0) continue;
+    non_allowlisted_risk_files.push({
+      upstream,
+      source_path: sourcePath,
+      active_commit: activeCommit,
+      candidate_commit: candidateCommit,
+      markers,
+    });
+  }
+
+  return {
+    skill_paths_added,
+    skill_paths_removed,
+    metadata_files_changed,
+    non_allowlisted_risk_files,
+  };
 }
 
 function stripSuppressedRoutesSection(source) {
@@ -308,7 +443,9 @@ function wrapperSummaries(manifest) {
         wrapperName,
         {
           description: wrapper.description,
-          primary: wrapper.primary,
+          owner: wrapper.owner ?? null,
+          primary_method: wrapper.primary,
+          methods: wrapper.methods ?? [],
           role: wrapper.role,
           references,
           conditional_references: conditionalReferences,
@@ -444,6 +581,7 @@ export async function buildEvidence({ write = true } = {}) {
     risk_markers: [],
     policy_violations: [],
     source_excerpts: [],
+    upstream_inventory: {},
   };
 
   evidence.mitigation_context = await buildMitigationContext(state);
@@ -459,7 +597,42 @@ export async function buildEvidence({ write = true } = {}) {
     };
     evidence.candidate_commits[upstreamName] = candidateCommit;
 
-    for (const sourcePath of listAllowlistedSourcePaths(state.manifest, upstreamName)) {
+    const allowlistedPaths = listAllowlistedSourcePaths(state.manifest, upstreamName);
+    const activeRoot = activeCommit
+      ? path.join(state.pluginRoot, "references", "upstreams", upstreamName, "commits", activeCommit)
+      : null;
+    const candidateRoot = candidateCommit
+      ? path.join(state.pluginRoot, "references", "upstreams", upstreamName, "commits", candidateCommit)
+      : null;
+    const [activeInventoryEntries, candidateInventoryEntries] = await Promise.all([
+      collectInventoryFiles(activeRoot),
+      collectInventoryFiles(candidateRoot),
+    ]);
+    const inventorySnapshot = await readInventorySnapshot(candidateRoot);
+    evidence.upstream_inventory[upstreamName] =
+      candidateCommit && inventorySnapshot
+        ? {
+            ...inventorySnapshot,
+            inventory_source: "sync-upstreams-git-tree-snapshot",
+          }
+        : {
+            upstream: upstreamName,
+            active_commit: activeCommit,
+            candidate_commit: candidateCommit,
+            active_inventory_files: activeInventoryEntries.size,
+            candidate_inventory_files: candidateInventoryEntries.size,
+            inventory_source: "materialized-reference-fallback",
+            ...diffInventoryEntries({
+              upstream: upstreamName,
+              activeCommit,
+              candidateCommit,
+              activeEntries: activeInventoryEntries,
+              candidateEntries: candidateInventoryEntries,
+              allowlistedPaths,
+            }),
+          };
+
+    for (const sourcePath of allowlistedPaths) {
       const activePath = materializedUpstreamPath(state.pluginRoot, upstreamName, activeCommit, sourcePath);
       const candidatePath = materializedUpstreamPath(state.pluginRoot, upstreamName, candidateCommit, sourcePath);
 

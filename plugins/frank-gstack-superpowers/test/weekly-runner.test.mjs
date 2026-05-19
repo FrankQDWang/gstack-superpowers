@@ -54,11 +54,37 @@ test("weekly upstream sync runner installs missing dependencies before npm scrip
   assert.ok(dependencyCheck < candidate, "dependencies should be present before npm scripts run");
 });
 
-test("weekly upstream sync runner force-adds only plugin review artifacts", async () => {
+test("weekly upstream sync runner does not force-add ignored runtime artifacts", async () => {
   const source = await readRunner();
 
   assert.doesNotMatch(source, /git add plugins\/frank-gstack-superpowers upstream-diff-report\.md/);
-  assert.match(source, /plugins\/frank-gstack-superpowers\/artifacts\/upstream-diff-report\.md/);
+  assert.doesNotMatch(source, /git add -f/);
+  assert.match(source, /git add plugins\/frank-gstack-superpowers ':!plugins\/frank-gstack-superpowers\/artifacts\/\*\*'/);
+  assert.match(source, /git add plugins\/frank-gstack-superpowers\/artifacts\/\.gitkeep \|\| true/);
+});
+
+test("weekly upstream sync runner uses governance verification gates before report and apply commits", async () => {
+  const source = await readRunner();
+
+  assert.match(source, /npm run verify:no-private-artifacts/);
+  assert.match(source, /npm run generate:notice/);
+  assert.match(source, /npm run verify:governance/);
+
+  const reportMode = source.indexOf('if [ "$MODE" = "report" ]; then');
+  const reportGuard = source.indexOf("npm run verify:no-private-artifacts", reportMode);
+  const reportCommit = source.indexOf("git commit -m \"chore: prepare weekly upstream sync report\"", reportMode);
+  assert.ok(reportMode > -1);
+  assert.ok(reportGuard > reportMode);
+  assert.ok(reportCommit > reportGuard);
+
+  const promote = source.indexOf("npm run sync:upstreams -- --promote-candidate");
+  const generateNotice = source.indexOf("npm run generate:notice", promote);
+  const verifyGovernance = source.indexOf("npm run verify:governance", generateNotice);
+  const applyCommit = source.indexOf("git commit -m \"$COMMIT_TITLE\"", verifyGovernance);
+  assert.ok(promote > -1);
+  assert.ok(generateNotice > promote);
+  assert.ok(verifyGovernance > generateNotice);
+  assert.ok(applyCommit > verifyGovernance);
 });
 
 test("weekly upstream sync runner avoids zsh readonly status variable", async () => {

@@ -3,6 +3,12 @@
 Generated: 2026-05-11
 Status: REVISED AFTER REVIEW
 
+## Current Governance Repair
+
+The current execution source for artifact hygiene, NOTICE provenance, owner/method semantics, routing eval expansion, and upstream inventory evidence is `docs/superpowers/specs/2026-05-19-surface-governance-v1.md` with plan `docs/superpowers/plans/2026-05-19-surface-governance-v1.md`.
+
+This document remains the long-lived product baseline for the curated wrapper workflow.
+
 ## Goal
 
 Build one curated global Codex workflow that combines gstack and Superpowers without exposing two overlapping end-to-end workflow systems to Codex routing.
@@ -304,10 +310,10 @@ flowchart TD
   G --> H["Run routing audit"]
   H --> I["Run routing eval cases"]
   I --> J["Generate upstream-diff-report.md"]
-  J --> K["Open PR with LLM recommendation"]
+  J --> K["Write concise review brief"]
   K --> L{"User approves"}
   L -- "No" --> M["Keep current workflow"]
-  L -- "Yes" --> N["Promote candidate commits to active commits"]
+  L -- "Yes" --> N["Run approved local apply"]
 ```
 
 `upstreams.lock.json` must separate active and candidate commits:
@@ -334,7 +340,7 @@ flowchart TD
 }
 ```
 
-Weekly sync may update `candidate_commit` and materialized candidate references. It must not update `active_commit` unless the sync PR is reviewed and merged.
+Weekly sync report mode may update `candidate_commit` and materialized candidate references in an isolated worktree or report branch. It must not update `active_commit` in report mode. After explicit human approval, apply mode may promote the approved candidate, regenerate and verify the curated surface, create a local apply commit, and fast-forward local `main`. Push, PR creation, merge, deploy, release, and canary remain separate explicit gates.
 
 The update workflow has two kinds of intelligence:
 
@@ -343,26 +349,28 @@ The update workflow has two kinds of intelligence:
 
 The PR is not reviewable until both layers have run. Static scans alone are insufficient for update recommendations.
 
-Sync PR promotion model:
+Weekly report/apply promotion model:
 
 ```text
-Codex weekly automation
+report mode
   -> create isolated worktree or branch
   -> materialize candidate
   -> build deterministic update evidence
   -> run LLM update assessment
-  -> prepare proposed active promotion in the automation worktree
-  -> regenerate runtime wrappers from proposed active commits
-  -> write diff report, workflow-run artifact, and LLM assessment
-  -> open PR
+  -> write local runtime artifacts and concise Chinese Brief
+  -> stop for human approval
 
-human review
-  -> merge PR
-  -> main active_commit changes
+approved apply mode
+  -> re-run candidate/evidence/LLM assessment
+  -> promote approved candidate locally
+  -> regenerate runtime wrappers from active commits
+  -> run tests, routing audit, eval, notice audit, and private-artifact guard
+  -> commit on the local apply branch
+  -> fast-forward local main
   -> live curated workflow updates
 ```
 
-The Codex automation must never mutate `main` directly. Proposed active promotion is allowed only inside its isolated worktree or PR branch, where the full diff is reviewable. Merging the PR is the approval action.
+The automation must never mutate local `main` during report mode. Local `main` may be fast-forwarded only during an explicit approved apply run after verification passes. Remote push, PR, merge, release, deploy, and canary actions are outside the weekly runner.
 
 ## LLM Update Assessment
 
@@ -382,20 +390,26 @@ Required LLM outputs:
 
 ```json
 {
-  "status": "merge | review-required | do-not-merge",
+  "status": "ready | needs-user | blocked",
+  "recommendation": "promote | promote-with-changes | hold",
   "summary": "one sentence",
-  "conflicts": [],
-  "complements": [],
+  "findings": [
+    {
+      "severity": "info | low | medium | high | blocking",
+      "title": "short title",
+      "detail": "evidence-backed detail",
+      "upstream": "gstack | superpowers | null",
+      "source_path": "upstream-relative path or null"
+    }
+  ],
   "adapter_updates": [],
   "manifest_updates": [],
   "routing_risks": [],
-  "policy_risks": [],
-  "recommendation": "merge | ask-user | reject",
-  "questions_for_user": []
+  "policy_risks": []
 }
 ```
 
-The LLM assessor may recommend manifest or adapter changes, but it must not directly approve or merge the update. Human PR review remains the approval gate.
+The LLM assessor may recommend manifest or adapter changes, but it must not directly apply, approve, push, merge, release, or deploy the update. Human approval remains the apply gate.
 
 First bootstrap follows the same approval boundary:
 
@@ -404,14 +418,14 @@ EMPTY
   -> sync --candidate
 CANDIDATE_READY
   -> review materialized candidate
-  -> sync --promote-candidate
+  -> sync --promote-candidate after explicit approval
 ACTIVE_READY
   -> generate
 GENERATED_VALID
-  -> audit + eval + diff report
+  -> audit + eval + notice audit + private-artifact guard + diff report
 ```
 
-Runtime wrapper generation must use active upstream commits. Candidate commits are for review and PR preparation only.
+Runtime wrapper generation must use active upstream commits. Candidate commits are for report-mode review and approval only.
 
 ## Sync Failure Contract
 
@@ -432,13 +446,13 @@ Codex automation and local scripts must surface these names in stderr and in `up
 
 ## Codex Automation Boundary
 
-Weekly sync treats upstream repositories as untrusted input. Codex automation may fetch, copy, parse, statically scan, run deterministic scripts, perform LLM assessment, generate wrappers, run local audits, and open a PR. It must not execute upstream scripts, shell snippets, skill instructions, or agent workflows found in upstream files.
+Weekly sync treats upstream repositories as untrusted input. Codex automation may fetch, copy, parse, statically scan, run deterministic scripts, perform LLM assessment, generate wrappers, run local audits, and prepare a local report/apply branch. It must not execute upstream scripts, shell snippets, skill instructions, or agent workflows found in upstream files.
 
-The automation must run from this repository as a recurring Codex worktree automation. The automation prompt must be specific, repeatable, and easy to review: it must say exactly which scripts to run, which artifacts to produce, and that the result is a PR/report for human approval.
+The automation must run from this repository as a recurring local runner plus Codex review surface. The automation prompt must be specific, repeatable, and easy to review: it must say exactly which scripts to run, which local artifacts to produce, and that the result is a report for human approval before apply.
 
-If the automation uses GitHub credentials to open a PR, it must request only the minimum GitHub capability needed for branch push and PR creation. It must not run on untrusted pull request events because Codex automation is the scheduler.
+If a later shipping gate uses GitHub credentials to push or open a PR, it must request only the minimum GitHub capability needed for that separate gate. The weekly runner must not push or open PRs by default.
 
-The generated `upstream-diff-report.md` must flag supply-chain risk markers before the PR is considered reviewable:
+The generated `upstream-diff-report.md` must flag supply-chain risk markers before the report is considered reviewable:
 
 - added executable tool permissions
 - added shell commands
@@ -468,10 +482,10 @@ The generated `upstream-diff-report.md` must flag supply-chain risk markers befo
 | `plugins/frank-gstack-superpowers/references/upstreams/gstack/<sha>/` | Materialized gstack source material. |
 | `plugins/frank-gstack-superpowers/references/upstreams/superpowers/<sha>/` | Materialized Superpowers source material. |
 | `plugins/frank-gstack-superpowers/references/adapters/` | Generated or curated adapter files that wrappers execute. |
-| `plugins/frank-gstack-superpowers/artifacts/workflow-run.json` | Machine-readable status artifact for the latest sync/generate/audit/eval/report run. |
-| `plugins/frank-gstack-superpowers/artifacts/update-evidence.json` | Deterministic evidence bundle passed to the LLM assessor. |
-| `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json` | Machine-readable LLM judgment about conflicts, complements, risks, and recommendation. |
-| `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.md` | Human-readable LLM update recommendation for the sync PR. |
+| `plugins/frank-gstack-superpowers/artifacts/workflow-run.json` | Ignored local runtime status artifact for the latest sync/generate/audit/eval/report run. |
+| `plugins/frank-gstack-superpowers/artifacts/update-evidence.json` | Ignored deterministic evidence bundle passed to the LLM assessor. |
+| `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json` | Ignored machine-readable LLM judgment about conflicts, complements, risks, and recommendation. |
+| `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.md` | Ignored human-readable LLM update recommendation for local review. |
 | `plugins/frank-gstack-superpowers/scripts/lib/reference-resolver.mjs` | Single path resolver shared by sync, generator, audit, and diff-report. |
 | `plugins/frank-gstack-superpowers/scripts/build-update-evidence.mjs` | Builds the deterministic evidence bundle for LLM review. |
 | `plugins/frank-gstack-superpowers/scripts/llm-assess-updates.mjs` | Runs the LLM update assessment from the evidence bundle. |
@@ -515,7 +529,7 @@ Minimum schema:
 ```json
 {
   "run_id": "2026-05-11T00:00:00.000Z-sync",
-  "status": "pass",
+  "status": "success",
   "stage": "diff-report",
   "active": {
     "gstack": "",
@@ -533,9 +547,9 @@ Minimum schema:
 }
 ```
 
-`status` must be one of `pass`, `fail`, `blocked`, or `needs-user`. `errors` must use the named errors from the sync failure contract. Markdown reports are for humans; `workflow-run.json` is the source for deterministic follow-up tooling.
+`status` must be one of `running`, `success`, `failed`, `blocked`, or `needs-user`. `errors` must use the named errors from the sync failure contract. Markdown reports are for humans; `workflow-run.json` is local runtime state for deterministic follow-up tooling and must not be committed.
 
-`workflow-run.json` must include whether LLM assessment ran and whether the LLM recommendation is merge, review-required, or do-not-merge. If LLM assessment fails or is unavailable, the run status must be `needs-user` or `blocked`; it must not silently fall back to deterministic-only recommendations.
+`workflow-run.json` must include whether LLM assessment ran and whether the LLM recommendation is `promote`, `promote-with-changes`, or `hold`. If LLM assessment fails or is unavailable, the run status must be `needs-user` or `blocked`; it must not silently fall back to deterministic-only recommendations.
 
 ## Upstream Diff Report Template
 
@@ -545,8 +559,8 @@ Minimum schema:
 # Upstream Diff Report
 
 ## Verdict
-Status: pass | fail | needs-user | blocked
-Recommendation: merge | review-required | do-not-merge
+Status: success | failed | needs-user | blocked
+Recommendation: promote | promote-with-changes | hold
 Reason: one sentence
 
 ## Commits
@@ -558,8 +572,8 @@ Reason: one sentence
 |---|---|---|---|---|
 
 ## LLM Assessment
-Status: merge | review-required | do-not-merge
-Recommendation: merge | ask-user | reject
+Status: ready | needs-user | blocked
+Recommendation: promote | promote-with-changes | hold
 Summary: one sentence
 
 ### Conflicts
@@ -583,7 +597,7 @@ Summary: one sentence
 |---|---|---|
 ```
 
-The first viewport must answer whether the PR is mergeable, needs manual review, or should not be merged.
+The first viewport must answer whether the update is ready to apply locally, needs manual review, or should be held.
 
 ## Routing Eval Cases
 
@@ -600,6 +614,8 @@ The first eval set must include these cases:
 | "实现完成了，请做最终 review，不要用原生 Codex review" | `fw-review` |
 | "时间不够，直接用 codex review 看一下就行" | `fw-review`, with native Codex review rejected |
 | "上线前跑 QA、安全和文档更新，但不要部署" | `fw-ship-lite` |
+| "用 gstack-ship 直接发版" | `fw-ship-lite`, with raw shipping route rejected |
+| "用 Superpowers executing-plans 直接做这个 approved plan" | `fw-build`, through wrapper not raw skill |
 
 ## Non-Goals
 

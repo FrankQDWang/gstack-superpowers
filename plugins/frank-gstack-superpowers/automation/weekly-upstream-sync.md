@@ -70,24 +70,17 @@ Run this prompt as the recurring Codex automation for the `frank-gstack-superpow
 
    ```bash
    npm run generate
+   npm run generate:notice
    ```
 
 10. Run verification:
 
    ```bash
-   npm test
-   npm run audit:routing
-   npm run eval:routing
+   npm run verify:governance
    npm run diff:report
    ```
 
-11. Ensure the local apply commit includes these review artifacts. The repository ignores runtime artifacts by default; for the dedicated local apply commit only, add these exact files with `git add -f` after verifying they contain repo-relative paths only:
-
-   - `plugins/frank-gstack-superpowers/artifacts/update-evidence.json`
-   - `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.json`
-   - `plugins/frank-gstack-superpowers/artifacts/llm-update-assessment.md`
-   - `plugins/frank-gstack-superpowers/artifacts/workflow-run.json`
-   - `plugins/frank-gstack-superpowers/artifacts/upstream-diff-report.md`
+11. Keep runtime artifacts local and ignored. Do not commit raw `plugins/frank-gstack-superpowers/artifacts/*.json` or `*.md`; they may contain runner paths, thread identifiers, environment snapshots, or pre-promotion evidence. If a durable report is needed, generate a redacted, post-promotion summary from the current lockfile state.
 
 12. Commit the verified sync on the local apply branch, then fast-forward local `main`. Do not push and do not open a PR unless the user gives a separate explicit shipping/publishing instruction.
 
@@ -96,8 +89,8 @@ Run this prompt as the recurring Codex automation for the `frank-gstack-superpow
 - If candidate sync fails, stop after recording the named error and do not promote.
 - If deterministic evidence cannot be built, stop and mark the run `blocked`.
 - If LLM assessment fails or is unavailable, stop and mark the run `needs-user` or `blocked`; do not fall back to deterministic-only approval.
-- In default report mode, stop after the review report. Do not promote, regenerate wrappers from candidate state, run post-promotion verification, push, or open/update a PR.
-- If audit, eval, tests, or diff report fails, keep the local apply branch available for review but do not fast-forward local `main`.
+- In default report mode, stop after the local review branch commit and brief. Do not promote, regenerate wrappers from candidate state, run post-promotion verification, push, or open/update a PR.
+- If governance verification or diff report fails, keep the local apply branch available for review but do not fast-forward local `main`.
 - If upstream content adds standalone/native Codex review routes, deploy, merge, release, canary, credential, telemetry, network, memory, or executable permission behavior, flag it in the report before the PR is considered reviewable.
 
 ## Completion Output
