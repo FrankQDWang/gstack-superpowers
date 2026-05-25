@@ -171,6 +171,7 @@ NODE
 stage_plugin_changes() {
   run git add plugins/frank-gstack-superpowers ':!plugins/frank-gstack-superpowers/artifacts/**' || true
   run git add plugins/frank-gstack-superpowers/artifacts/.gitkeep || true
+  run git add NOTICE || true
 }
 
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then

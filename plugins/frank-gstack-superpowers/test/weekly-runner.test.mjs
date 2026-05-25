@@ -65,6 +65,7 @@ test("weekly upstream sync runner does not force-add ignored runtime artifacts",
   assert.doesNotMatch(source, /git add -f/);
   assert.match(source, /git add plugins\/frank-gstack-superpowers ':!plugins\/frank-gstack-superpowers\/artifacts\/\*\*'/);
   assert.match(source, /git add plugins\/frank-gstack-superpowers\/artifacts\/\.gitkeep \|\| true/);
+  assert.match(source, /git add NOTICE \|\| true/);
 });
 
 test("weekly upstream sync runner uses governance verification gates before report and apply commits", async () => {
