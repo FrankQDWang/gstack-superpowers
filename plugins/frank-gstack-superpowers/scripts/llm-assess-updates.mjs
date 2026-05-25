@@ -22,6 +22,8 @@ import {
 
 const MAX_PROMPT_BYTES = 750_000;
 const MAX_CODEX_OUTPUT_BYTES = 2_000_000;
+const MAX_PROMPT_NON_ALLOWLISTED_RISK_FILES = 25;
+const MAX_PROMPT_MARKERS_PER_RISK_FILE = 5;
 
 const FINDING_SCHEMA = {
   type: "object",
@@ -133,7 +135,50 @@ export function outputPaths(pluginRoot) {
   };
 }
 
+function compactRiskFileForPrompt(file) {
+  const markers = Array.isArray(file.markers) ? file.markers : [];
+  return {
+    ...file,
+    marker_count: markers.length,
+    markers: markers.slice(0, MAX_PROMPT_MARKERS_PER_RISK_FILE),
+    markers_truncated: Math.max(0, markers.length - MAX_PROMPT_MARKERS_PER_RISK_FILE),
+  };
+}
+
+function compactInventoryForPrompt(inventory) {
+  const riskFiles = Array.isArray(inventory?.non_allowlisted_risk_files)
+    ? inventory.non_allowlisted_risk_files
+    : [];
+  return {
+    ...inventory,
+    non_allowlisted_risk_file_count: riskFiles.length,
+    non_allowlisted_risk_files: riskFiles
+      .slice(0, MAX_PROMPT_NON_ALLOWLISTED_RISK_FILES)
+      .map(compactRiskFileForPrompt),
+    non_allowlisted_risk_files_truncated: Math.max(0, riskFiles.length - MAX_PROMPT_NON_ALLOWLISTED_RISK_FILES),
+  };
+}
+
+export function compactEvidenceForPrompt(evidence) {
+  const upstreamInventory = Object.fromEntries(
+    Object.entries(evidence.upstream_inventory ?? {}).map(([upstream, inventory]) => [
+      upstream,
+      compactInventoryForPrompt(inventory),
+    ]),
+  );
+  return {
+    ...evidence,
+    upstream_inventory: upstreamInventory,
+    prompt_compaction: {
+      non_allowlisted_risk_files_limit: MAX_PROMPT_NON_ALLOWLISTED_RISK_FILES,
+      markers_per_risk_file_limit: MAX_PROMPT_MARKERS_PER_RISK_FILE,
+      note: "Full evidence remains in artifacts/update-evidence.json; prompt includes compacted raw inventory risk samples.",
+    },
+  };
+}
+
 export function buildPrompt(evidence) {
+  const promptEvidence = compactEvidenceForPrompt(evidence);
   return `You are assessing a curated Codex plugin upstream update proposal.
 
 Assess conflicts, complements, adapter updates, manifest updates, routing risks, policy risks, and a recommendation.
@@ -150,7 +195,7 @@ Rules:
 - Write all free-text JSON fields in Chinese, while preserving exact technical terms such as commit hashes, wrapper names, adapter paths, status values, and recommendation enum values.
 
 Evidence JSON:
-${JSON.stringify(evidence, null, 2)}
+${JSON.stringify(promptEvidence, null, 2)}
 `;
 }
 

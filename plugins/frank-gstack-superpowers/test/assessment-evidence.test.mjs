@@ -8,6 +8,7 @@ import {
   assertValidAssessment,
   assertValidNormalizedAssessment,
   buildPrompt,
+  compactEvidenceForPrompt,
   fallbackAssessment,
   normalizeAssessment,
 } from "../scripts/llm-assess-updates.mjs";
@@ -273,4 +274,32 @@ test("assessment prompt requires weighing raw upstream risk against explicit mit
   assert.match(prompt, /current wrapper\/adapter mitigations/i);
   assert.match(prompt, /hold on unmitigated risk/i);
   assert.match(prompt, /should not hold solely because hidden raw upstream text contains risky instructions/i);
+});
+
+test("assessment prompt compacts large non-allowlisted raw inventory risk samples", () => {
+  const riskFiles = Array.from({ length: 30 }, (_, index) => ({
+    upstream: "gstack",
+    source_path: `raw-${index}/SKILL.md`,
+    markers: Array.from({ length: 8 }, (__, markerIndex) => ({
+      marker: "network",
+      line: markerIndex + 1,
+      excerpt: `risk ${index}.${markerIndex}`,
+    })),
+  }));
+
+  const compacted = compactEvidenceForPrompt({
+    upstream_inventory: {
+      gstack: {
+        non_allowlisted_risk_files: riskFiles,
+      },
+    },
+  });
+
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_file_count, 30);
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_files.length, 25);
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_files_truncated, 5);
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_files[0].marker_count, 8);
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_files[0].markers.length, 5);
+  assert.equal(compacted.upstream_inventory.gstack.non_allowlisted_risk_files[0].markers_truncated, 3);
+  assert.ok(compacted.prompt_compaction);
 });
