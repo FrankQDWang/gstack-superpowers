@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   buildInventorySnapshot,
+  candidateBlobRef,
   classifyLsRemoteFailure,
   preflightUpstreamResolution,
 } from "../scripts/sync-upstreams.mjs";
@@ -129,4 +130,10 @@ test("upstream inventory snapshot reports added skills and non-allowlisted risk 
     { status: "A", path: "scripts/install.sh" },
   ]);
   assert.equal(snapshot.non_allowlisted_risk_files.length, 1);
+});
+
+test("candidate materialization reads blobs from the candidate commit, not FETCH_HEAD", () => {
+  const commit = "920a13a17f463c28a3db75cc27482affb13a4fee";
+
+  assert.equal(candidateBlobRef(commit, "ios-clean/SKILL.md"), `${commit}:ios-clean/SKILL.md`);
 });

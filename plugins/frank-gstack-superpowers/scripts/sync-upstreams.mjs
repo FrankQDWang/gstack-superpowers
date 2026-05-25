@@ -151,6 +151,10 @@ function isMetadataSourcePath(relativePath) {
   return isInventorySourcePath(relativePath) && !isSkillPath(relativePath);
 }
 
+export function candidateBlobRef(commit, relativePath) {
+  return `${commit}:${relativePath}`;
+}
+
 function parseNameStatus(output) {
   return output
     .split(/\r?\n/)
@@ -460,7 +464,7 @@ async function materializeCandidate({ pluginRoot, manifest, upstreamName, upstre
     const relativePaths = posixUnique([...allowlistedPaths, ...inventoryPaths]);
 
     for (const relativePath of relativePaths) {
-      const { stdout } = await runGit(["-C", checkoutDir, "show", `FETCH_HEAD:${relativePath}`]);
+      const { stdout } = await runGit(["-C", checkoutDir, "show", candidateBlobRef(commit, relativePath)]);
       const outputPath = path.join(checkoutDir, relativePath);
       await ensureDir(path.dirname(outputPath));
       await fs.writeFile(outputPath, stdout, "utf8");
