@@ -4,16 +4,16 @@
     "gstack": {
       "repo": "https://github.com/garrytan/gstack.git",
       "branch": "main",
-      "active_commit": "026751ea2012ec7cbedc149ba615929a20026501",
+      "active_commit": "920a13a17f463c28a3db75cc27482affb13a4fee",
       "candidate_commit": null,
-      "last_checked_at": "2026-05-18T06:26:52.223Z"
+      "last_checked_at": "2026-05-25T01:17:53.641Z"
     },
     "superpowers": {
       "repo": "https://github.com/obra/superpowers.git",
       "branch": "main",
       "active_commit": "f2cbfbefebbfef77321e4c9abc9e949826bea9d7",
       "candidate_commit": null,
-      "last_checked_at": "2026-05-18T06:26:52.223Z"
+      "last_checked_at": "2026-05-25T01:17:53.641Z"
     }
   }
 }

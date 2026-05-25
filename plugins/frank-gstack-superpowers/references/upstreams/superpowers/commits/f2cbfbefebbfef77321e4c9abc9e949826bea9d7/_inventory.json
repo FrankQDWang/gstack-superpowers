@@ -1,0 +1,53 @@
+{
+  "upstream": "superpowers",
+  "active_commit": "f2cbfbefebbfef77321e4c9abc9e949826bea9d7",
+  "candidate_commit": "f2cbfbefebbfef77321e4c9abc9e949826bea9d7",
+  "active_skill_paths": [
+    "skills/brainstorming/SKILL.md",
+    "skills/dispatching-parallel-agents/SKILL.md",
+    "skills/executing-plans/SKILL.md",
+    "skills/finishing-a-development-branch/SKILL.md",
+    "skills/receiving-code-review/SKILL.md",
+    "skills/requesting-code-review/SKILL.md",
+    "skills/subagent-driven-development/SKILL.md",
+    "skills/systematic-debugging/SKILL.md",
+    "skills/test-driven-development/SKILL.md",
+    "skills/using-git-worktrees/SKILL.md",
+    "skills/using-superpowers/SKILL.md",
+    "skills/verification-before-completion/SKILL.md",
+    "skills/writing-plans/SKILL.md",
+    "skills/writing-skills/SKILL.md"
+  ],
+  "candidate_skill_paths": [
+    "skills/brainstorming/SKILL.md",
+    "skills/dispatching-parallel-agents/SKILL.md",
+    "skills/executing-plans/SKILL.md",
+    "skills/finishing-a-development-branch/SKILL.md",
+    "skills/receiving-code-review/SKILL.md",
+    "skills/requesting-code-review/SKILL.md",
+    "skills/subagent-driven-development/SKILL.md",
+    "skills/systematic-debugging/SKILL.md",
+    "skills/test-driven-development/SKILL.md",
+    "skills/using-git-worktrees/SKILL.md",
+    "skills/using-superpowers/SKILL.md",
+    "skills/verification-before-completion/SKILL.md",
+    "skills/writing-plans/SKILL.md",
+    "skills/writing-skills/SKILL.md"
+  ],
+  "skill_paths_added": [],
+  "skill_paths_removed": [],
+  "metadata_files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".cursor-plugin/plugin.json",
+    "LICENSE",
+    "README.md",
+    "package.json",
+    "tests/brainstorm-server/package.json",
+    "tests/claude-code/README.md",
+    "tests/opencode/setup.sh"
+  ],
+  "metadata_files_changed": [],
+  "non_allowlisted_changed_files": [],
+  "non_allowlisted_risk_files": []
+}
