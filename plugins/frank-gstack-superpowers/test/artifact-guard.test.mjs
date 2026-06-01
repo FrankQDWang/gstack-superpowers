@@ -65,3 +65,32 @@ test("artifact guard detects private runtime path markers in tracked text files"
     await fs.rm(repoRoot, { recursive: true, force: true });
   }
 });
+
+test("artifact guard ignores absolute-path examples inside raw upstream references", async () => {
+  const repoRoot = await initRepo();
+  try {
+    const upstreamExamplePath = "/" + "Users/bob/secret/config";
+    const localRuntimePath = "/" + "Users/frank/tmp/worktree";
+    await writeFile(
+      repoRoot,
+      "plugins/frank-gstack-superpowers/references/upstreams/gstack/commits/example/_inventory.json",
+      JSON.stringify({ excerpt: `scan("${upstreamExamplePath}")` }) + "\n",
+    );
+    await writeFile(
+      repoRoot,
+      "plugins/frank-gstack-superpowers/references/adapters/gstack/common-safety.md",
+      `local path ${localRuntimePath}\n`,
+    );
+    await execFileAsync("git", ["add", "."], { cwd: repoRoot });
+
+    const findings = await findPrivateTrackedContent(repoRoot);
+
+    assert.ok(
+      !findings.some((finding) => finding.path.includes("references/upstreams")),
+      "raw upstream mirrors are untrusted reference material and may contain non-local example paths",
+    );
+    assert.ok(findings.some((finding) => finding.path.includes("references/adapters")));
+  } finally {
+    await fs.rm(repoRoot, { recursive: true, force: true });
+  }
+});

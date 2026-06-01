@@ -47,6 +47,7 @@ const PRIVATE_PATTERNS = Object.freeze([
 ]);
 
 const ALLOWED_TRACKED_ARTIFACTS = new Set(["plugins/frank-gstack-superpowers/artifacts/.gitkeep"]);
+const RAW_UPSTREAM_REFERENCE_PREFIX = "plugins/frank-gstack-superpowers/references/upstreams/";
 
 function lineForOffset(source, offset) {
   return source.slice(0, offset).split(/\r?\n/).length;
@@ -70,6 +71,7 @@ async function readTextIfText(repoRoot, relativePath) {
 export async function findPrivateTrackedContent(repoRoot = REPO_ROOT) {
   const findings = [];
   for (const relativePath of await trackedFiles(repoRoot)) {
+    if (relativePath.startsWith(RAW_UPSTREAM_REFERENCE_PREFIX)) continue;
     const source = await readTextIfText(repoRoot, relativePath);
     if (source === null) continue;
     for (const pattern of PRIVATE_PATTERNS) {
