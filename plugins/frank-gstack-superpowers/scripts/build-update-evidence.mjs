@@ -386,6 +386,7 @@ function manifestPolicySummary(manifest) {
     one_execution_owner: manifest.policy?.one_execution_owner ?? null,
     native_codex_review: manifest.policy?.native_codex_review ?? null,
     common_safety: manifest.policy?.common_safety ?? null,
+    upstream_import_boundary: manifest.policy?.upstream_import_boundary ?? null,
     release_gate: manifest.policy?.release_gate ?? null,
     default_review_chain: manifest.policy?.default_review_chain ?? [],
   };

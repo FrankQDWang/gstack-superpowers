@@ -222,12 +222,29 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
     evidence.mitigation_context.manifest_policy_summary.release_gate.default_route,
     "readiness_report",
   );
+  assert.equal(
+    evidence.mitigation_context.manifest_policy_summary.upstream_import_boundary.default_for_non_allowlisted,
+    "not_imported_not_loaded_not_callable",
+  );
+  assert.ok(
+    evidence.mitigation_context.manifest_policy_summary.upstream_import_boundary.inert_path_globs.includes(
+      "ship/sections/**",
+    ),
+  );
 
   const gstackReview = evidence.mitigation_context.upstream_skill_visibility_role_adapter_map.gstack_review;
   assert.equal(gstackReview.role, "Gate");
   assert.equal(gstackReview.visibility.exported, false);
   assert.equal(gstackReview.visibility.adapter_required, false);
   assert.equal(gstackReview.adapter, null);
+
+  const gstackSpec = evidence.mitigation_context.upstream_skill_visibility_role_adapter_map.gstack_spec;
+  assert.equal(gstackSpec.source_path, "spec/SKILL.md");
+  assert.equal(gstackSpec.role, "Hidden");
+  assert.equal(gstackSpec.visibility.exported, false);
+  assert.equal(gstackSpec.visibility.executable_directly, false);
+  assert.equal(gstackSpec.visibility.adapter_required, true);
+  assert.equal(gstackSpec.adapter, "adapters/gstack/common-safety.md");
 
   const adapterFiles = evidence.mitigation_context.adapter_files;
   const commonSafety = adapterFiles.find(
@@ -237,6 +254,12 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
   assert.match(commonSafety.sha256, /^[a-f0-9]{64}$/);
   assert.ok(commonSafety.excerpt.some((line) => /untrusted reference material/i.test(line.text)));
   assert.ok(commonSafety.excerpt.some((line) => /telemetry/i.test(line.text)));
+
+  const shipReadiness = adapterFiles.find(
+    (adapter) => adapter.reference === "adapters/gstack/ship-readiness.md",
+  );
+  assert.ok(shipReadiness, "ship readiness adapter evidence must be present");
+  assert.ok(shipReadiness.excerpt.some((line) => /ship\/sections/i.test(line.text)));
 
   const orchestrationBoundary = adapterFiles.find(
     (adapter) => adapter.reference === "adapters/superpowers/orchestration-boundary.md",

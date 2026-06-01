@@ -20,6 +20,21 @@ policy:
     inert_historical_routes:
       - native/generic host review
       - raw upstream status-table review routes
+  upstream_import_boundary:
+    default_for_non_allowlisted: not_imported_not_loaded_not_callable
+    explicit_allowlist_required: true
+    inert_path_globs:
+      - bin/**
+      - hooks/**
+      - scripts/**
+      - ship/sections/**
+      - workflow/**
+      - daemon/**
+      - server/**
+    notes:
+      - Non-allowlisted upstream files are inventory evidence only.
+      - They are not copied into generated callable wrappers.
+      - They are not loaded or executed unless workflow.manifest.yaml explicitly allowlists them.
   release_gate:
     default_route: readiness_report
     explicit_gate_required: true
@@ -153,6 +168,18 @@ upstream_skills:
       reference_available: true
       executable_directly: false
       adapter_required: false
+  gstack_spec:
+    upstream: gstack
+    source_path: spec/SKILL.md
+    raw_name: spec
+    codex_exported_name: gstack-spec
+    role: Hidden
+    visibility:
+      exported: false
+      reference_available: true
+      executable_directly: false
+      adapter_required: true
+    adapter: adapters/gstack/common-safety.md
   gstack_ship:
     upstream: gstack
     source_path: ship/SKILL.md
@@ -334,7 +361,8 @@ wrappers:
     role: Core
     references:
       - superpowers/skills/writing-plans/SKILL.md
-    suppress: []
+    suppress:
+      - gstack/spec/SKILL.md
   fw-plan-review:
     description: Use after fw-plan to run gstack plan-eng-review and conditional plan-design-review before build.
     owner: codex-orchestrator

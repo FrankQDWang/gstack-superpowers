@@ -1,7 +1,7 @@
 ---
 name: fw-plan
 description: "Use after CEO review confirms direction to write Superpowers spec and linked implementation plan."
-manifest_hash: sha256:4f6f7532ddb4d31173450adfc11de04d96abd1e6ea2f897af3f9e717da3fff2b
+manifest_hash: sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15
 generated_from: workflow.manifest.yaml
 ---
 
@@ -37,7 +37,7 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 
 ## Suppressed Routes
 
-- None
+- gstack/spec/SKILL.md
 
 
 ## Policy Notes
@@ -67,11 +67,13 @@ Every run of this wrapper should be able to produce a machine-readable stage art
     "superpowers"
   ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:4f6f7532ddb4d31173450adfc11de04d96abd1e6ea2f897af3f9e717da3fff2b",
+  "manifest_hash": "sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15",
   "inputs": [],
   "outputs": [],
   "references_read": [],
-  "suppressed_routes": [],
+  "suppressed_routes": [
+    "gstack/spec/SKILL.md"
+  ],
   "policy_notes": [
     "fw-plan must produce or update both docs/superpowers/specs/YYYY-MM-DD-<slug>.md and docs/superpowers/plans/YYYY-MM-DD-<slug>.md; the plan must reference the spec.",
     "fw-plan must use Superpowers writing-plans only; do not run gstack plan-eng-review or plan-design-review inside fw-plan. Stop after the linked spec and plan are ready for fw-plan-review."

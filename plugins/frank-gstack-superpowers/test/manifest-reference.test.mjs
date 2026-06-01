@@ -50,6 +50,24 @@ test("manifest exposes exactly the curated wrappers and keeps upstream skills hi
   assert.ok(!manifest.wrappers["fw-review"].suppress.includes("gstack/review/SKILL.md"));
 });
 
+test("manifest maps new raw gstack spec material as hidden plan-pressure only", async () => {
+  const { manifest } = await loadManifest(pluginRoot);
+  const spec = manifest.upstream_skills.gstack_spec;
+
+  assert.ok(spec, "gstack/spec/SKILL.md must have an explicit governance mapping");
+  assert.equal(spec.source_path, "spec/SKILL.md");
+  assert.equal(spec.role, "Hidden");
+  assert.equal(spec.visibility.exported, false);
+  assert.equal(spec.visibility.reference_available, true);
+  assert.equal(spec.visibility.executable_directly, false);
+  assert.equal(spec.visibility.adapter_required, true);
+  assert.equal(spec.adapter, "adapters/gstack/common-safety.md");
+  assert.ok(
+    manifest.wrappers["fw-plan"].suppress.includes("gstack/spec/SKILL.md"),
+    "fw-plan must suppress raw gstack spec pressure in favor of Superpowers writing-plans",
+  );
+});
+
 test("gstack wrappers read common safety before any raw gstack reference", async () => {
   const { manifest } = await loadManifest(pluginRoot);
   const commonSafety = "adapters/gstack/common-safety.md";
