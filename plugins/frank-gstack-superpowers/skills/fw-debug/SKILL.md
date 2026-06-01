@@ -29,11 +29,11 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Required References
 
 - superpowers/skills/systematic-debugging/SKILL.md
-  - Read active materialization: `../../references/upstreams/superpowers/commits/f2cbfbefebbfef77321e4c9abc9e949826bea9d7/skills/systematic-debugging/SKILL.md`
+  - Read active materialization: `../../references/upstreams/superpowers/commits/6fd4507659784c351abbd2bc264c7162cfd386dc/skills/systematic-debugging/SKILL.md`
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
 - gstack/investigate/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/920a13a17f463c28a3db75cc27482affb13a4fee/investigate/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/investigate/SKILL.md`
 
 ## Conditional References
 

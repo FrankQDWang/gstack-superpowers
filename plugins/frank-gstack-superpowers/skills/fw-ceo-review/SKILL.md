@@ -31,7 +31,7 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
 - gstack/plan-ceo-review/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/920a13a17f463c28a3db75cc27482affb13a4fee/plan-ceo-review/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-ceo-review/SKILL.md`
 
 ## Conditional References
 

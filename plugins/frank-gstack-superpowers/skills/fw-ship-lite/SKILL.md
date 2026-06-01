@@ -31,11 +31,11 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 - adapters/superpowers/finish-readiness.md
   - Read: `../../references/adapters/superpowers/finish-readiness.md`
 - superpowers/skills/finishing-a-development-branch/SKILL.md
-  - Read active materialization: `../../references/upstreams/superpowers/commits/f2cbfbefebbfef77321e4c9abc9e949826bea9d7/skills/finishing-a-development-branch/SKILL.md`
+  - Read active materialization: `../../references/upstreams/superpowers/commits/6fd4507659784c351abbd2bc264c7162cfd386dc/skills/finishing-a-development-branch/SKILL.md`
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
 - gstack/document-release/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/920a13a17f463c28a3db75cc27482affb13a4fee/document-release/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/document-release/SKILL.md`
 - adapters/gstack/ship-readiness.md
   - Read: `../../references/adapters/gstack/ship-readiness.md`
 

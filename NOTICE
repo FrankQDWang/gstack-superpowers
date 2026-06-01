@@ -6,12 +6,12 @@ material from two upstream projects:
 - gstack: https://github.com/garrytan/gstack
   - License: MIT
   - Upstream copyright: Copyright (c) 2026 Garry Tan
-  - Active pinned commit: 920a13a17f463c28a3db75cc27482affb13a4fee
+  - Active pinned commit: 3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3
 
 - Superpowers: https://github.com/obra/superpowers
   - License: MIT
   - Upstream copyright: Copyright (c) 2025 Jesse Vincent
-  - Active pinned commit: f2cbfbefebbfef77321e4c9abc9e949826bea9d7
+  - Active pinned commit: 6fd4507659784c351abbd2bc264c7162cfd386dc
 
 Selected upstream skill files are materialized under
 plugins/frank-gstack-superpowers/references/upstreams/ for reference and
