@@ -275,7 +275,7 @@
     },
     "referencePath": {
       "type": "string",
-      "pattern": "^(?:(?:gstack|superpowers)/.+/SKILL\\.md|adapters/.+\\.md)$"
+      "pattern": "^(?:(?:gstack|superpowers)/.+\\.md|adapters/.+\\.md)$"
     }
   }
 }

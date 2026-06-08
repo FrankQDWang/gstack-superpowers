@@ -1,7 +1,7 @@
 ---
 name: fw-office-hours
 description: "Use for gstack office-hours idea intake, demand reality, product direction, and problem framing before CEO review."
-manifest_hash: sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15
+manifest_hash: sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12
 generated_from: workflow.manifest.yaml
 ---
 
@@ -30,12 +30,15 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
+- adapters/gstack/section-reference.md
+  - Read: `../../references/adapters/gstack/section-reference.md`
 - gstack/office-hours/SKILL.md
   - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/office-hours/SKILL.md`
 
 ## Conditional References
 
-- None
+- gstack/office-hours/sections/design-and-handoff.md
+  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/office-hours/sections/design-and-handoff.md`; block until upstream sync materializes this file.
 
 ## Suppressed Routes
 
@@ -44,12 +47,15 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 
 ## Policy Notes
 
+- Common-safety applies to conditional gstack references before raw conditional material is read.
+- Allowlisted gstack section files are reference-only and must be read only when the parent skill's section index applies to the active wrapper stage.
 - fw-office-hours must not automatically continue to plan-ceo-review; stop for user confirmation before fw-ceo-review.
 
 ## Execution Rules
 
 - Read this wrapper first, then read every required reference listed above before acting.
 - Read conditional references only when the user request reaches that gate.
+- Common-safety applies to conditional gstack references before raw conditional material is read.
 - If an active upstream materialization is unavailable, report that the wrapper is blocked on upstream sync instead of guessing from installed skills.
 - Treat installed skills as callable surfaces, not source-of-truth project documentation.
 - Keep one execution owner for the current task.
@@ -68,7 +74,7 @@ Every run of this wrapper should be able to produce a machine-readable stage art
     "gstack"
   ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15",
+  "manifest_hash": "sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12",
   "inputs": [],
   "outputs": [],
   "references_read": [],
@@ -76,6 +82,8 @@ Every run of this wrapper should be able to produce a machine-readable stage art
     "superpowers/brainstorming"
   ],
   "policy_notes": [
+    "Common-safety applies to conditional gstack references before raw conditional material is read.",
+    "Allowlisted gstack section files are reference-only and must be read only when the parent skill's section index applies to the active wrapper stage.",
     "fw-office-hours must not automatically continue to plan-ceo-review; stop for user confirmation before fw-ceo-review."
   ],
   "verification": {

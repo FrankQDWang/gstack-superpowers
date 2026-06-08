@@ -35,6 +35,7 @@ policy:
       - Non-allowlisted upstream files are inventory evidence only.
       - They are not copied into generated callable wrappers.
       - They are not loaded or executed unless workflow.manifest.yaml explicitly allowlists them.
+      - Allowlisted gstack section files are reference-only and non-executable; wrappers may read them only at the stage named by their parent skill.
   release_gate:
     default_route: readiness_report
     explicit_gate_required: true
@@ -102,6 +103,54 @@ upstream_skills:
       reference_available: true
       executable_directly: false
       adapter_required: false
+  gstack_office_hours_design_and_handoff_section:
+    upstream: gstack
+    source_path: office-hours/sections/design-and-handoff.md
+    raw_name: office-hours/sections/design-and-handoff
+    codex_exported_name: gstack-office-hours-design-and-handoff-section
+    role: Hidden
+    visibility:
+      exported: false
+      reference_available: true
+      executable_directly: false
+      adapter_required: true
+    adapter: adapters/gstack/section-reference.md
+  gstack_plan_ceo_review_sections:
+    upstream: gstack
+    source_path: plan-ceo-review/sections/review-sections.md
+    raw_name: plan-ceo-review/sections/review-sections
+    codex_exported_name: gstack-plan-ceo-review-sections
+    role: Hidden
+    visibility:
+      exported: false
+      reference_available: true
+      executable_directly: false
+      adapter_required: true
+    adapter: adapters/gstack/section-reference.md
+  gstack_plan_eng_review_sections:
+    upstream: gstack
+    source_path: plan-eng-review/sections/review-sections.md
+    raw_name: plan-eng-review/sections/review-sections
+    codex_exported_name: gstack-plan-eng-review-sections
+    role: Hidden
+    visibility:
+      exported: false
+      reference_available: true
+      executable_directly: false
+      adapter_required: true
+    adapter: adapters/gstack/section-reference.md
+  gstack_plan_design_review_sections:
+    upstream: gstack
+    source_path: plan-design-review/sections/review-sections.md
+    raw_name: plan-design-review/sections/review-sections
+    codex_exported_name: gstack-plan-design-review-sections
+    role: Hidden
+    visibility:
+      exported: false
+      reference_available: true
+      executable_directly: false
+      adapter_required: true
+    adapter: adapters/gstack/section-reference.md
   gstack_investigate:
     upstream: gstack
     source_path: investigate/SKILL.md
@@ -337,7 +386,10 @@ wrappers:
     role: Core
     references:
       - adapters/gstack/common-safety.md
+      - adapters/gstack/section-reference.md
       - gstack/office-hours/SKILL.md
+    conditional_references:
+      - gstack/office-hours/sections/design-and-handoff.md
     suppress:
       - superpowers/brainstorming
   fw-ceo-review:
@@ -349,7 +401,10 @@ wrappers:
     role: Core
     references:
       - adapters/gstack/common-safety.md
+      - adapters/gstack/section-reference.md
       - gstack/plan-ceo-review/SKILL.md
+    conditional_references:
+      - gstack/plan-ceo-review/sections/review-sections.md
     suppress:
       - superpowers/brainstorming
   fw-plan:
@@ -372,9 +427,12 @@ wrappers:
     role: Gate
     references:
       - adapters/gstack/common-safety.md
+      - adapters/gstack/section-reference.md
       - gstack/plan-eng-review/SKILL.md
     conditional_references:
+      - gstack/plan-eng-review/sections/review-sections.md
       - gstack/plan-design-review/SKILL.md
+      - gstack/plan-design-review/sections/review-sections.md
     suppress: []
   fw-build:
     description: Use for approved implementation with Superpowers worktrees, TDD, execution plans, subagents, and verification.

@@ -68,9 +68,62 @@ test("manifest maps new raw gstack spec material as hidden plan-pressure only", 
   );
 });
 
+test("manifest allowlists carved gstack sections as hidden reference-only material", async () => {
+  const { manifest } = await loadManifest(pluginRoot);
+
+  const expectedSections = [
+    [
+      "gstack_office_hours_design_and_handoff_section",
+      "office-hours/sections/design-and-handoff.md",
+      "fw-office-hours",
+    ],
+    [
+      "gstack_plan_ceo_review_sections",
+      "plan-ceo-review/sections/review-sections.md",
+      "fw-ceo-review",
+    ],
+    [
+      "gstack_plan_eng_review_sections",
+      "plan-eng-review/sections/review-sections.md",
+      "fw-plan-review",
+    ],
+    [
+      "gstack_plan_design_review_sections",
+      "plan-design-review/sections/review-sections.md",
+      "fw-plan-review",
+    ],
+  ];
+
+  for (const [skillId, sourcePath, wrapperName] of expectedSections) {
+    const entry = manifest.upstream_skills[skillId];
+    assert.ok(entry, `${skillId} must be explicitly governed`);
+    assert.equal(entry.upstream, "gstack");
+    assert.equal(entry.source_path, sourcePath);
+    assert.equal(entry.role, "Hidden");
+    assert.equal(entry.visibility.exported, false);
+    assert.equal(entry.visibility.reference_available, true);
+    assert.equal(entry.visibility.executable_directly, false);
+    assert.equal(entry.visibility.adapter_required, true);
+    assert.equal(entry.adapter, "adapters/gstack/section-reference.md");
+    assert.ok(
+      manifest.wrappers[wrapperName].conditional_references.includes(`gstack/${sourcePath}`),
+      `${wrapperName} must reference ${sourcePath} only conditionally`,
+    );
+    assert.ok(
+      !manifest.wrappers[wrapperName].references.includes(`gstack/${sourcePath}`),
+      `${wrapperName} must not load ${sourcePath} eagerly`,
+    );
+  }
+
+  assert.ok(
+    manifest.policy.upstream_import_boundary.notes.some((note) => /reference-only and non-executable/i.test(note)),
+  );
+});
+
 test("gstack wrappers read common safety before any raw gstack reference", async () => {
   const { manifest } = await loadManifest(pluginRoot);
   const commonSafety = "adapters/gstack/common-safety.md";
+  const sectionReference = "adapters/gstack/section-reference.md";
   const wrappersWithGstackRefs = [
     "fw-office-hours",
     "fw-ceo-review",
@@ -103,6 +156,15 @@ test("gstack wrappers read common safety before any raw gstack reference", async
         `${wrapperName} must read ${commonSafety} before conditional gstack refs are eligible`,
       );
     }
+  }
+
+  for (const wrapperName of ["fw-office-hours", "fw-ceo-review", "fw-plan-review"]) {
+    const references = manifest.wrappers[wrapperName].references ?? [];
+    assert.ok(references.includes(sectionReference), `${wrapperName} must include ${sectionReference}`);
+    assert.ok(
+      references.indexOf(commonSafety) < references.indexOf(sectionReference),
+      `${wrapperName} must read common-safety before section-reference`,
+    );
   }
 
   assert.ok(

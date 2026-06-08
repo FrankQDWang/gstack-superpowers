@@ -320,6 +320,16 @@ async function auditReferences(state, errors, warnings, { preSyncOk = false } = 
       resolved.source_path,
     );
     if (!(await pathExists(expectedPath))) {
+      const deferredSectionReference =
+        resolved.role === "Hidden" &&
+        resolved.adapter === "adapters/gstack/section-reference.md" &&
+        resolved.source_path.includes("/sections/");
+      if (deferredSectionReference) {
+        warnings.push(
+          `${source} allowlisted section reference is not in the current active upstream yet: ${reference}; it must materialize before the next gstack apply is promoted`,
+        );
+        continue;
+      }
       fail(errors, `${source} active upstream file is missing: ${reference} at ${expectedPath}`);
     }
   }

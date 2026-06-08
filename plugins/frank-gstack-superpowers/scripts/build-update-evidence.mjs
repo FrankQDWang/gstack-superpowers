@@ -404,6 +404,12 @@ function wrapperPolicyNotes(wrapperName, wrapper, manifest) {
     notes.push("Common-safety applies to conditional gstack references before raw conditional material is read.");
   }
 
+  if (references.includes("adapters/gstack/section-reference.md")) {
+    notes.push(
+      "Allowlisted gstack section files are reference-only and must be read only when the parent skill's section index applies to the active wrapper stage.",
+    );
+  }
+
   if (references.includes("adapters/superpowers/orchestration-boundary.md")) {
     notes.push(
       "Superpowers subagent-driven instructions define implementation discipline only; Codex host policy controls whether agents can be spawned.",

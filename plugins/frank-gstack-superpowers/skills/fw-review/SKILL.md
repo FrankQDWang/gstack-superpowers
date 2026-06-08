@@ -1,7 +1,7 @@
 ---
 name: fw-review
 description: "Use when implementation is complete and review must combine Superpowers with the curated gstack review gate."
-manifest_hash: sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15
+manifest_hash: sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12
 generated_from: workflow.manifest.yaml
 ---
 
@@ -83,7 +83,7 @@ Every run of this wrapper should be able to produce a machine-readable stage art
     "gstack"
   ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15",
+  "manifest_hash": "sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12",
   "inputs": [],
   "outputs": [],
   "references_read": [],

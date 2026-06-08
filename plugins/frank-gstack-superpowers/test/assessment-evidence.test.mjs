@@ -217,6 +217,20 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
   assert.ok(
     wrapperSummaries["fw-ship-lite"].policy_notes.some((note) => /readiness reporting/i.test(note)),
   );
+  assert.ok(wrapperSummaries["fw-office-hours"].references.includes("adapters/gstack/section-reference.md"));
+  assert.ok(
+    wrapperSummaries["fw-office-hours"].conditional_references.includes(
+      "gstack/office-hours/sections/design-and-handoff.md",
+    ),
+  );
+  assert.ok(
+    wrapperSummaries["fw-plan-review"].conditional_references.includes(
+      "gstack/plan-eng-review/sections/review-sections.md",
+    ),
+  );
+  assert.ok(
+    wrapperSummaries["fw-plan-review"].policy_notes.some((note) => /section files are reference-only/i.test(note)),
+  );
 
   assert.equal(
     evidence.mitigation_context.manifest_policy_summary.release_gate.default_route,
@@ -246,6 +260,15 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
   assert.equal(gstackSpec.visibility.adapter_required, true);
   assert.equal(gstackSpec.adapter, "adapters/gstack/common-safety.md");
 
+  const planEngSection =
+    evidence.mitigation_context.upstream_skill_visibility_role_adapter_map.gstack_plan_eng_review_sections;
+  assert.equal(planEngSection.source_path, "plan-eng-review/sections/review-sections.md");
+  assert.equal(planEngSection.role, "Hidden");
+  assert.equal(planEngSection.visibility.exported, false);
+  assert.equal(planEngSection.visibility.executable_directly, false);
+  assert.equal(planEngSection.visibility.adapter_required, true);
+  assert.equal(planEngSection.adapter, "adapters/gstack/section-reference.md");
+
   const adapterFiles = evidence.mitigation_context.adapter_files;
   const commonSafety = adapterFiles.find(
     (adapter) => adapter.reference === "adapters/gstack/common-safety.md",
@@ -254,6 +277,12 @@ test("update evidence includes wrapper and adapter mitigation context", async ()
   assert.match(commonSafety.sha256, /^[a-f0-9]{64}$/);
   assert.ok(commonSafety.excerpt.some((line) => /untrusted reference material/i.test(line.text)));
   assert.ok(commonSafety.excerpt.some((line) => /telemetry/i.test(line.text)));
+
+  const sectionReference = adapterFiles.find(
+    (adapter) => adapter.reference === "adapters/gstack/section-reference.md",
+  );
+  assert.ok(sectionReference, "section reference adapter evidence must be present");
+  assert.ok(sectionReference.excerpt.some((line) => /reference-only/i.test(line.text)));
 
   const shipReadiness = adapterFiles.find(
     (adapter) => adapter.reference === "adapters/gstack/ship-readiness.md",

@@ -1,7 +1,7 @@
 ---
 name: fw-plan-review
 description: "Use after fw-plan to run gstack plan-eng-review and conditional plan-design-review before build."
-manifest_hash: sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15
+manifest_hash: sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12
 generated_from: workflow.manifest.yaml
 ---
 
@@ -30,13 +30,19 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
+- adapters/gstack/section-reference.md
+  - Read: `../../references/adapters/gstack/section-reference.md`
 - gstack/plan-eng-review/SKILL.md
   - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-eng-review/SKILL.md`
 
 ## Conditional References
 
+- gstack/plan-eng-review/sections/review-sections.md
+  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-eng-review/sections/review-sections.md`; block until upstream sync materializes this file.
 - gstack/plan-design-review/SKILL.md
   - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-design-review/SKILL.md`
+- gstack/plan-design-review/sections/review-sections.md
+  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-design-review/sections/review-sections.md`; block until upstream sync materializes this file.
 
 ## Suppressed Routes
 
@@ -46,6 +52,7 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Policy Notes
 
 - Common-safety applies to conditional gstack references before raw conditional material is read.
+- Allowlisted gstack section files are reference-only and must be read only when the parent skill's section index applies to the active wrapper stage.
 - fw-plan-review owns the gstack planning gate: run plan-eng-review, use plan-design-review only when UI/UX is affected, and stop for user confirmation before fw-build.
 
 ## Execution Rules
@@ -71,13 +78,14 @@ Every run of this wrapper should be able to produce a machine-readable stage art
     "gstack"
   ],
   "status": "success|needs-user|blocked|failed",
-  "manifest_hash": "sha256:722da5510ff9f23540666bbe6ae6ff5d44ab68a6a9e2a744847a699ef10f5b15",
+  "manifest_hash": "sha256:f8601b037062d68df84a78fa341053fa326ad90c46b5ab3d8e93b790c69d8e12",
   "inputs": [],
   "outputs": [],
   "references_read": [],
   "suppressed_routes": [],
   "policy_notes": [
     "Common-safety applies to conditional gstack references before raw conditional material is read.",
+    "Allowlisted gstack section files are reference-only and must be read only when the parent skill's section index applies to the active wrapper stage.",
     "fw-plan-review owns the gstack planning gate: run plan-eng-review, use plan-design-review only when UI/UX is affected, and stop for user confirmation before fw-build."
   ],
   "verification": {
