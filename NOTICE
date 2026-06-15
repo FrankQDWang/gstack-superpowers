@@ -6,7 +6,7 @@ material from two upstream projects:
 - gstack: https://github.com/garrytan/gstack
   - License: MIT
   - Upstream copyright: Copyright (c) 2026 Garry Tan
-  - Active pinned commit: 3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3
+  - Active pinned commit: c7ae63201ab193a7dc7fb7e0d81238645111ffac
 
 - Superpowers: https://github.com/obra/superpowers
   - License: MIT

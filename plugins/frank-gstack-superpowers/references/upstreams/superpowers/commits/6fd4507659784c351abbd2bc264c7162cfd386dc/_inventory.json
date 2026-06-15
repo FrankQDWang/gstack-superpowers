@@ -1,6 +1,6 @@
 {
   "upstream": "superpowers",
-  "active_commit": "f2cbfbefebbfef77321e4c9abc9e949826bea9d7",
+  "active_commit": "6fd4507659784c351abbd2bc264c7162cfd386dc",
   "candidate_commit": "6fd4507659784c351abbd2bc264c7162cfd386dc",
   "active_skill_paths": [
     "skills/brainstorming/SKILL.md",
@@ -48,47 +48,6 @@
     "tests/opencode/setup.sh"
   ],
   "metadata_files_changed": [],
-  "non_allowlisted_changed_files": [
-    {
-      "status": "M",
-      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
-      "old_path": null
-    },
-    {
-      "status": "M",
-      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
-      "old_path": null
-    },
-    {
-      "status": "M",
-      "path": ".github/ISSUE_TEMPLATE/platform_support.md",
-      "old_path": null
-    },
-    {
-      "status": "M",
-      "path": ".github/PULL_REQUEST_TEMPLATE.md",
-      "old_path": null
-    },
-    {
-      "status": "M",
-      "path": "CLAUDE.md",
-      "old_path": null
-    }
-  ],
-  "non_allowlisted_risk_files": [
-    {
-      "upstream": "superpowers",
-      "source_path": ".github/ISSUE_TEMPLATE/bug_report.md",
-      "status": "M",
-      "markers": [
-        {
-          "upstream": "superpowers",
-          "source_path": ".github/ISSUE_TEMPLATE/bug_report.md",
-          "marker": "shell_execution",
-          "line": 26,
-          "excerpt": "| OS + shell | |"
-        }
-      ]
-    }
-  ]
+  "non_allowlisted_changed_files": [],
+  "non_allowlisted_risk_files": []
 }

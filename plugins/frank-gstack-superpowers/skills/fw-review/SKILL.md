@@ -33,7 +33,7 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 - adapters/gstack/common-safety.md
   - Read: `../../references/adapters/gstack/common-safety.md`
 - gstack/review/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/review/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/review/SKILL.md`
 - superpowers/skills/receiving-code-review/SKILL.md
   - Read active materialization: `../../references/upstreams/superpowers/commits/6fd4507659784c351abbd2bc264c7162cfd386dc/skills/receiving-code-review/SKILL.md`
 - adapters/superpowers/review-synthesis.md
@@ -42,11 +42,11 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 ## Conditional References
 
 - gstack/qa-only/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/qa-only/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/qa-only/SKILL.md`
 - gstack/cso/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/cso/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/cso/SKILL.md`
 - gstack/benchmark/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/benchmark/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/benchmark/SKILL.md`
 
 ## Suppressed Routes
 
