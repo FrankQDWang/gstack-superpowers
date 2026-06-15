@@ -33,12 +33,12 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 - adapters/gstack/section-reference.md
   - Read: `../../references/adapters/gstack/section-reference.md`
 - gstack/plan-ceo-review/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-ceo-review/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-ceo-review/SKILL.md`
 
 ## Conditional References
 
 - gstack/plan-ceo-review/sections/review-sections.md
-  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-ceo-review/sections/review-sections.md`; block until upstream sync materializes this file.
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-ceo-review/sections/review-sections.md`
 
 ## Suppressed Routes
 

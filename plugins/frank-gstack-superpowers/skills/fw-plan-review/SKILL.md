@@ -33,16 +33,16 @@ Generated wrapper skill for the curated gstack + Superpowers workflow.
 - adapters/gstack/section-reference.md
   - Read: `../../references/adapters/gstack/section-reference.md`
 - gstack/plan-eng-review/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-eng-review/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-eng-review/SKILL.md`
 
 ## Conditional References
 
 - gstack/plan-eng-review/sections/review-sections.md
-  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-eng-review/sections/review-sections.md`; block until upstream sync materializes this file.
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-eng-review/sections/review-sections.md`
 - gstack/plan-design-review/SKILL.md
-  - Read active materialization: `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-design-review/SKILL.md`
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-design-review/SKILL.md`
 - gstack/plan-design-review/sections/review-sections.md
-  - Active materialization missing at `../../references/upstreams/gstack/commits/3bef43bc5ad85a3e46ce54db5ae6d0f7f181fef3/plan-design-review/sections/review-sections.md`; block until upstream sync materializes this file.
+  - Read active materialization: `../../references/upstreams/gstack/commits/c7ae63201ab193a7dc7fb7e0d81238645111ffac/plan-design-review/sections/review-sections.md`
 
 ## Suppressed Routes
 
